@@ -13,43 +13,49 @@
       color: #eef1f5;
       font: 1.35vw/1.35 "LG Smart UI", "Segoe UI", Arial, sans-serif;
     }
-    body { padding: 3.4vw 5.5vw 4.5vw; }
+    body { padding: 2.8vw 4vw 4vw; }
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 1.8vw;
+      margin-bottom: 1.5vw;
     }
     .brand { display: flex; align-items: center; gap: 1vw; }
     .brand img { width: 3.4vw; height: 3.4vw; border-radius: .6vw; }
-    .brand h1 { font-size: 2.3vw; margin: 0; font-weight: 700; }
+    .brand h1 { font-size: 2.2vw; margin: 0; font-weight: 700; }
     .badge {
-      padding: .4vw 1vw;
+      padding: .38vw 1vw;
       border-radius: 999px;
-      font-size: 1.15vw;
+      font-size: 1.1vw;
       font-weight: 700;
       background: #2c333c;
       color: #cbd5e1;
       border: .15vw solid #3e4754;
+      white-space: nowrap;
     }
     .badge.on { background: #164e2b; border-color: #3f9e55; color: #dcfce7; }
     .badge.paused { background: #4a3408; border-color: #f59e0b; color: #fef3c7; }
     .controls {
       display: flex;
-      flex-wrap: wrap;
-      gap: .9vw;
-      margin-bottom: 1.1vw;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: .65vw;
+      margin-bottom: 1.0vw;
+      overflow-x: auto;
     }
     button {
       font: inherit;
+      font-size: 1.1vw;
       font-weight: 600;
       color: #eef1f5;
       background: #252b34;
-      border: .22vw solid #343c48;
+      border: .2vw solid #343c48;
       border-radius: .6vw;
-      padding: .85vw 1.65vw;
+      padding: .72vw 1.1vw;
       cursor: pointer;
       outline: 0;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     button:disabled { opacity: .45; cursor: default; }
     button.on { background: #2d7a42; border-color: #49b365; color: #fff; }
@@ -59,7 +65,7 @@
       border-color: #38bdf8;
       background: #0c4a6e;
       color: #fff;
-      box-shadow: 0 0 0 .25vw rgba(56, 189, 248, .35);
+      box-shadow: 0 0 0 .22vw rgba(56, 189, 248, .35);
     }
     .status-line {
       min-height: 2vw;
@@ -162,6 +168,8 @@
       border-color: #2f3743;
       font-weight: 500;
       font-size: 1.2vw;
+      white-space: normal;
+      flex-shrink: 0;
     }
     .domain-name {
       word-break: break-all;
@@ -189,10 +197,10 @@
 
   <div class="controls" role="toolbar" aria-label="TV Shield controls">
     <button id="btn-protect" type="button">Protection: …</button>
-    <button id="btn-pause" type="button" disabled>Pause 5 min</button>
+    <button id="btn-pause" type="button" disabled>Pause 5m</button>
     <button id="btn-family" type="button">Family: off</button>
-    <button id="btn-boot" type="button">Start on boot: off</button>
-    <button id="btn-upd" type="button">Update check: off</button>
+    <button id="btn-boot" type="button">Boot: off</button>
+    <button id="btn-upd" type="button">Updates: off</button>
     <button id="btn-allow-modal" type="button">Allowlisted Domains (0)</button>
   </div>
 
@@ -233,6 +241,8 @@
 
       var CTL = 'sh /media/developer/apps/usr/palm/applications/org.tvshield.webos/bin/ctl.sh ';
       var state = { mode: 'OFF', boot: false, upd: false, family: false, rules: [], top: [] };
+      var lastTopSig = '';
+      var lastRulesSig = '';
       var busy = false;
       var allowModalOpen = false;
       var pollTimer = null;
@@ -304,26 +314,55 @@
         });
       }
 
+      function ensureVisible(el, container) {
+        if (!el || !el.getBoundingClientRect) { return; }
+        var r = el.getBoundingClientRect();
+        if (container) {
+          var cr = container.getBoundingClientRect();
+          if (r.top < cr.top + 8) {
+            container.scrollTop -= (cr.top + 8 - r.top);
+          } else if (r.bottom > cr.bottom - 8) {
+            container.scrollTop += (r.bottom - (cr.bottom - 8));
+          }
+        } else {
+          var h = window.innerHeight || document.documentElement.clientHeight || 1080;
+          if (r.top < 28) {
+            window.scrollBy(0, r.top - 28);
+          } else if (r.bottom > h - 28) {
+            window.scrollBy(0, r.bottom - (h - 28));
+          }
+        }
+      }
+
+      function focusAndScroll(el, container) {
+        if (!el) { return; }
+        el.focus();
+        ensureVisible(el, container);
+      }
+
       function renderControls() {
         badge.className = 'badge' + (state.mode === 'ON' ? ' on' : (state.mode === 'PAUSED' ? ' paused' : ''));
-        badge.textContent = state.mode === 'ON' ? 'Protected' : (state.mode === 'PAUSED' ? 'Paused (5 min)' : 'Off');
+        badge.textContent = state.mode === 'ON' ? 'Protected' : (state.mode === 'PAUSED' ? 'Paused (5m)' : 'Off');
 
-        btnProtect.textContent = state.mode === 'OFF' ? 'Protection OFF – Turn on' : 'Protection ON – Turn off';
+        btnProtect.textContent = state.mode === 'OFF' ? 'Protection: OFF' : 'Protection: ON';
         btnProtect.className = state.mode === 'OFF' ? '' : 'on';
 
-        btnPause.textContent = state.mode === 'PAUSED' ? 'Resume now' : 'Pause 5 min';
+        btnPause.textContent = state.mode === 'PAUSED' ? 'Resume' : 'Pause 5m';
         btnPause.className = state.mode === 'PAUSED' ? 'paused' : '';
         btnPause.disabled = busy || state.mode === 'OFF';
 
         btnFamily.textContent = 'Family: ' + (state.family ? 'on' : 'off');
         btnFamily.className = state.family ? 'family-on' : '';
 
-        btnBoot.textContent = 'Start on boot: ' + (state.boot ? 'on' : 'off');
-        btnUpd.textContent = 'Update check: ' + (state.upd ? 'on' : 'off');
+        btnBoot.textContent = 'Boot: ' + (state.boot ? 'on' : 'off');
+        btnUpd.textContent = 'Updates: ' + (state.upd ? 'on' : 'off');
         btnAllowModal.textContent = 'Allowlisted Domains (' + state.rules.length + ')';
       }
 
-      function renderAllowModalList() {
+      function renderAllowModalList(force) {
+        var rSig = JSON.stringify(state.rules) + '|' + (busy ? '1' : '0');
+        if (!force && rSig === lastRulesSig) { return; }
+        lastRulesSig = rSig;
         allowModalList.innerHTML = '';
         if (state.rules.length === 0) {
           var none = document.createElement('div');
@@ -368,10 +407,11 @@
 
       function openAllowModal() {
         allowModalOpen = true;
-        renderAllowModalList();
+        renderAllowModalList(true);
         allowModal.className = 'modal-backdrop';
+        allowModalList.scrollTop = 0;
         var first = allowModalList.querySelector('[data-nav="allow-item"]');
-        if (first) { first.focus(); }
+        if (first) { focusAndScroll(first, allowModalList); }
         else { btnAllowClose.focus(); }
       }
 
@@ -382,7 +422,11 @@
       }
 
       function renderLists() {
-        renderAllowModalList();
+        renderAllowModalList(false);
+
+        var tSig = state.mode + '|' + JSON.stringify(state.rules) + '|' + JSON.stringify(state.top);
+        if (tSig === lastTopSig) { return; }
+        lastTopSig = tSig;
 
         var topList = $('top-list');
         topList.innerHTML = '';
@@ -537,8 +581,21 @@
         return Array.prototype.slice.call(nodes);
       }
 
+      function resolveNavKey(e) {
+        var k = e.keyCode || e.which || 0;
+        if (k) { return k; }
+        var key = e.key || '';
+        if (key === 'ArrowLeft' || key === 'Left') return 37;
+        if (key === 'ArrowUp' || key === 'Up') return 38;
+        if (key === 'ArrowRight' || key === 'Right') return 39;
+        if (key === 'ArrowDown' || key === 'Down') return 40;
+        if (key === 'Escape' || key === 'Esc') return 27;
+        if (key === 'GoBack' || key === 'BrowserBack') return 461;
+        return 0;
+      }
+
       document.addEventListener('keydown', function (e) {
-        var k = e.keyCode || e.which;
+        var k = resolveNavKey(e);
         var active = document.activeElement;
 
         if (allowModalOpen) {
@@ -553,14 +610,21 @@
           );
           var mi = mItems.indexOf(active);
           if (k === 40) { // Down
-            mItems[(mi + 1) % mItems.length].focus();
+            var mNext = mItems[(mi + 1) % mItems.length];
+            focusAndScroll(mNext, mNext === btnAllowClose ? null : allowModalList);
+            if (mNext === btnAllowClose) { allowModalList.scrollTop = 0; }
             e.preventDefault();
+            e.stopPropagation();
           } else if (k === 38) { // Up
-            mItems[(mi - 1 + mItems.length) % mItems.length].focus();
+            var mPrev = mItems[(mi - 1 + mItems.length) % mItems.length];
+            focusAndScroll(mPrev, mPrev === btnAllowClose ? null : allowModalList);
+            if (mPrev === btnAllowClose) { allowModalList.scrollTop = 0; }
             e.preventDefault();
+            e.stopPropagation();
           } else if (k === 37 || k === 39) {
             btnAllowClose.focus();
             e.preventDefault();
+            e.stopPropagation();
           }
           return;
         }
@@ -576,29 +640,46 @@
           if (ti !== -1 && toolbar.length) {
             toolbar[(ti + dir + toolbar.length) % toolbar.length].focus();
             e.preventDefault();
+            e.stopPropagation();
           }
         } else if (k === 40) { // Down
           if (ti !== -1 && domains.length) {
-            domains[0].focus();
+            focusAndScroll(domains[0], null);
             e.preventDefault();
+            e.stopPropagation();
           } else if (di !== -1 && di < domains.length - 1) {
-            domains[di + 1].focus();
+            focusAndScroll(domains[di + 1], null);
             e.preventDefault();
+            e.stopPropagation();
           } else if (di === -1 && ti === -1) {
             var all = getAllFocusable();
-            if (all.length) { all[0].focus(); }
+            if (all.length) { focusAndScroll(all[0], null); }
             e.preventDefault();
+            e.stopPropagation();
           }
         } else if (k === 38) { // Up
           if (di > 0) {
-            domains[di - 1].focus();
+            focusAndScroll(domains[di - 1], null);
             e.preventDefault();
+            e.stopPropagation();
           } else if (di === 0 && toolbar.length) {
             toolbar[0].focus();
+            window.scrollTo(0, 0);
             e.preventDefault();
+            e.stopPropagation();
+          } else if (ti !== -1) {
+            window.scrollTo(0, 0);
+            e.preventDefault();
+            e.stopPropagation();
+          } else if (di === -1 && ti === -1) {
+            window.scrollBy(0, -Math.round((window.innerHeight || 1080) * 0.35));
+            if (domains.length) { domains[0].focus(); }
+            else if (toolbar.length) { toolbar[0].focus(); }
+            e.preventDefault();
+            e.stopPropagation();
           }
         }
-      }, false);
+      }, true);
 
       btnProtect.onclick = function () {
         runAction(state.mode === 'OFF' ? 'on' : 'off', state.mode === 'OFF' ? 'Starting AdGuard Home… this can take a minute.' : 'Stopping protection…', 'btn-protect');

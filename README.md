@@ -60,7 +60,9 @@ sh build.sh v1.0.3
 ## Changelog
 
 ### 0.3.2
-- **Allowlisted Domains button & pop-up:** Added an **Allowlisted Domains (N)** button right after **Update check** that opens a scrollable modal—press **OK** on any domain to delete it and block it again (**Back** closes the modal). Removed the inline chip bar so the main screen stays clean.
+- **Allowlisted Domains button & pop-up:** Added an **Allowlisted Domains (N)** button right after **Updates** that opens a scrollable modal—press **OK** on any domain to delete it and block it again (**Back** closes the modal). Removed the inline chip bar so the main screen stays clean.
+- **Fixed 4K/1080p toolbar wrapping:** Locked all 6 buttons onto a single row with compact labels so `Allowlisted Domains (N)` never wraps underneath.
+- **Fixed Up/Down scrolling in Most blocked:** Added explicit scroll positioning, capture-phase arrow handling, and skipped rebuilding unchanged lists during 10-second polls.
 
 ### 0.3.1
 - **Fixed reopening from background:** Set `"handlesRelaunch": false` in `appinfo.json` and added a `webOSRelaunch` handler calling `activate()` and refreshing stats so reopening TV Shield from the launcher brings it straight back to the foreground without closing it first.

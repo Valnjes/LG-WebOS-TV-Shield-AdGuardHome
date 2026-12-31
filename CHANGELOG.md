@@ -5,6 +5,10 @@
 ### Added
 - **Allowlisted Domains button & pop-up:** Added an **Allowlisted Domains (N)** button right after **Update check** that opens a D-pad-friendly modal listing every allowlisted domain so you can press **OK** to delete it and block it again (pressing **Back** closes the modal). Removed the inline chip strip to keep the main screen clean.
 
+### Fixed
+- **4K/1080p single-row toolbar:** Locked controls to a single row (`flex-wrap: nowrap` with compact labels `Protection: ON/OFF`, `Pause 5m`, `Family`, `Boot`, `Updates`, `Allowlisted Domains (N)`) so the new button never wraps underneath.
+- **Most blocked Up/Down scrolling:** Added explicit viewport/modal scroll handling (`ensureVisible()`), `window.scrollTo(0, 0)` when returning to the toolbar, capture-phase arrow key handling with `e.key` fallback, and skipped rebuilding list DOM during 10-second polls when data hasn't changed.
+
 ## 0.3.1
 
 ### Fixed
