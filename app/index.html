@@ -1,31 +1,521 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><title>TV Shield</title><style>
-body{margin:0;padding:4vw 6vw;background:#1f242b;color:#eee;font:1.4vw sans-serif}
-h1{font-size:2.4vw;margin:0 0 2vw}h1 img{width:3.6vw;vertical-align:middle;margin-right:1vw}
-button{font:inherit;color:#eee;background:#2c333c;border:.25vw solid transparent;border-radius:.6vw;padding:1vw 2vw;margin:0 1vw 1vw 0}
-button:focus{outline:0;border-color:#fff}.on{background:#3f9e55}
-.row{display:flex}#top div span:first-child{word-break:break-all;margin-right:1vw}.c{flex:1;background:#2a3038;border-radius:.8vw;padding:1.5vw;margin:1vw 1vw 0 0;border-top:.3vw solid #67b279}
-.c b{display:block;font-size:3vw}small{color:#9aa4af}#top div{display:flex;justify-content:space-between;margin-top:.6vw}
-</style></head><body>
-<h1><img src="largeIcon.png">TV Shield</h1>
-<button id="p">…</button><button id="b">Start on boot: off</button><button id="u">Update check: off</button>
-<div id="m"><small>Unofficial app, powered by AdGuard Home. Protects this TV only.</small></div>
-<div class="row"><div class="c">DNS queries<b id="q">–</b></div><div class="c">Blocked<b id="x">–</b></div><div class="c">Blocked share<b id="r">–</b></div></div>
-<div class="row"><div class="c" id="top">Most blocked</div></div>
-<script>
-var on=false,boot=false,upd=false,busy=false,live={},$=function(i){return document.getElementById(i)};
-function run(a,cb){if(!window.PalmServiceBridge){$('m').textContent='Only works on the TV.';return}
-var s=new PalmServiceBridge(),k=Math.random();live[k]=s;s.onservicecallback=function(m){delete live[k];var r=JSON.parse(m);cb(r.stdoutString||r.errorText||'')};
-s.call('luna://org.webosbrew.hbchannel.service/exec',JSON.stringify({command:'sh /media/developer/apps/usr/palm/applications/org.tvshield.webos/bin/ctl.sh '+a+' 2>&1'}))}
-function load(){run('status',function(t){var l=t.split('\n');on=l[0]==='ON';boot=l[1]==='BOOT';upd=l[2]==='UPD';$('u').textContent='Update check: '+(upd?'on':'off');
-$('p').textContent=on?'Protection ON – turn off':'Protection OFF – turn on';$('p').className=on?'on':'';$('b').textContent='Start on boot: '+(boot?'on':'off');
-var s;try{s=JSON.parse(l.slice(3).join(''))}catch(e){return}
-var q=s.num_dns_queries,x=s.num_blocked_filtering;$('q').textContent=q;$('x').textContent=x;$('r').textContent=(q?Math.round(x/q*100):0)+'%';
-var d=$('top');d.textContent='Most blocked (last 24 hours)';(s.top_blocked_domains||[]).forEach(function(o){var n=Object.keys(o)[0],e=document.createElement('div'),a=document.createElement('span'),c=document.createElement('span');a.textContent=n;c.textContent=o[n];e.appendChild(a);e.appendChild(c);d.appendChild(e)})})}
-$('p').onclick=function(){if(busy)return;busy=true;$('m').textContent='Working… this can take a minute.';run(on?'off':'on',function(t){busy=false;$('m').textContent=t;load()})};
-$('u').onclick=function(){$('m').textContent='Checking…';run('updates '+(upd?'off':'on'),function(t){$('m').textContent=t;load()})};
-$('b').onclick=function(){run('boot '+(boot?'off':'on'),load)};
-document.onkeydown=function(e){var k=e.keyCode,ids=['p','b','u'],i=ids.indexOf(document.activeElement.id);
-if(k===37||k===39){$(ids[Math.max(0,Math.min(2,(i<0?0:i)+(k===37?-1:1)))]).focus();e.preventDefault()}
-else if(k===38||k===40){window.scrollBy(0,(k===38?-1:1)*window.innerHeight*.4);e.preventDefault()}};
-$('p').focus();load();setInterval(load,10000);
-</script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TV Shield</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #161a20;
+      color: #eef1f5;
+      font: 1.35vw/1.35 "LG Smart UI", "Segoe UI", Arial, sans-serif;
+    }
+    body { padding: 3.4vw 5.5vw 4.5vw; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.8vw;
+    }
+    .brand { display: flex; align-items: center; gap: 1vw; }
+    .brand img { width: 3.4vw; height: 3.4vw; border-radius: .6vw; }
+    .brand h1 { font-size: 2.3vw; margin: 0; font-weight: 700; }
+    .badge {
+      padding: .4vw 1vw;
+      border-radius: 999px;
+      font-size: 1.15vw;
+      font-weight: 700;
+      background: #2c333c;
+      color: #cbd5e1;
+      border: .15vw solid #3e4754;
+    }
+    .badge.on { background: #164e2b; border-color: #3f9e55; color: #dcfce7; }
+    .badge.paused { background: #4a3408; border-color: #f59e0b; color: #fef3c7; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .9vw;
+      margin-bottom: 1.1vw;
+    }
+    button {
+      font: inherit;
+      font-weight: 600;
+      color: #eef1f5;
+      background: #252b34;
+      border: .22vw solid #343c48;
+      border-radius: .6vw;
+      padding: .85vw 1.65vw;
+      cursor: pointer;
+      outline: 0;
+    }
+    button:disabled { opacity: .45; cursor: default; }
+    button.on { background: #2d7a42; border-color: #49b365; color: #fff; }
+    button.paused { background: #784f07; border-color: #f59e0b; color: #fff; }
+    button.family-on { background: #1e4b6e; border-color: #38bdf8; color: #fff; }
+    button:focus {
+      border-color: #38bdf8;
+      background: #0c4a6e;
+      color: #fff;
+      box-shadow: 0 0 0 .25vw rgba(56, 189, 248, .35);
+    }
+    .status-line {
+      min-height: 2vw;
+      font-size: 1.2vw;
+      color: #9aa6b5;
+      margin-bottom: 1.3vw;
+    }
+    .status-line.busy { color: #7dd3fc; }
+    .row {
+      display: flex;
+      gap: 1.2vw;
+      margin-bottom: 1.2vw;
+    }
+    .card {
+      flex: 1;
+      background: #1e232b;
+      border-radius: .8vw;
+      padding: 1.4vw 1.6vw;
+      border-top: .28vw solid #49b365;
+    }
+    .card-label { font-size: 1.15vw; color: #9aa6b5; }
+    .card b { display: block; font-size: 2.8vw; margin-top: .3vw; color: #fff; }
+    .section-title {
+      font-size: 1.25vw;
+      font-weight: 700;
+      margin-bottom: .7vw;
+      color: #dbe3ed;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .section-title small { font-weight: 400; font-size: 1.05vw; color: #8b97a8; }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .6vw;
+    }
+    .chip {
+      padding: .5vw 1vw;
+      font-size: 1.1vw;
+      background: #232c38;
+      border-color: #3b4b5e;
+      border-radius: 999px;
+    }
+    .domain-list {
+      display: flex;
+      flex-direction: column;
+      gap: .5vw;
+    }
+    .domain-btn {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-align: left;
+      padding: .75vw 1.2vw;
+      background: #242a33;
+      border-color: #2f3743;
+      font-weight: 500;
+      font-size: 1.2vw;
+    }
+    .domain-name {
+      word-break: break-all;
+      margin-right: 1.4vw;
+      color: #eef1f5;
+    }
+    .domain-meta {
+      white-space: nowrap;
+      font-size: 1.1vw;
+      color: #9aa6b5;
+    }
+    .domain-btn:focus .domain-meta { color: #e0f2fe; }
+    .hidden { display: none; }
+    .empty { color: #7c8798; font-size: 1.15vw; padding: .5vw 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="largeIcon.png" alt="" />
+      <h1>TV Shield</h1>
+    </div>
+    <span id="state-badge" class="badge">Checking…</span>
+  </header>
+
+  <div class="controls" role="toolbar" aria-label="TV Shield controls">
+    <button id="btn-protect" type="button">Protection: …</button>
+    <button id="btn-pause" type="button" disabled>Pause 5 min</button>
+    <button id="btn-family" type="button">Family: off</button>
+    <button id="btn-boot" type="button">Start on boot: off</button>
+    <button id="btn-upd" type="button">Update check: off</button>
+  </div>
+
+  <div id="msg" class="status-line">Unofficial app powered by AdGuard Home. Protects this TV only.</div>
+
+  <div class="row">
+    <div class="card"><div class="card-label">DNS queries (24h)</div><b id="q">–</b></div>
+    <div class="card"><div class="card-label">Blocked (24h)</div><b id="x">–</b></div>
+    <div class="card"><div class="card-label">Blocked share</div><b id="r">–</b></div>
+  </div>
+
+  <div id="allow-section" class="row hidden">
+    <div class="card">
+      <div class="section-title">
+        <span>Allowlisted domains</span>
+        <small>Press OK on a domain to remove</small>
+      </div>
+      <div id="allow-list" class="chips"></div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="card">
+      <div class="section-title">
+        <span>Most blocked (last 24 hours)</span>
+        <small>Arrows to move · OK to allowlist</small>
+      </div>
+      <div id="top-list" class="domain-list">
+        <div class="empty">Waiting for stats…</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var CTL = 'sh /media/developer/apps/usr/palm/applications/org.tvshield.webos/bin/ctl.sh ';
+      var state = { mode: 'OFF', boot: false, upd: false, family: false, rules: [], top: [] };
+      var busy = false;
+      var pollTimer = null;
+      var live = {};
+
+      function $(id) { return document.getElementById(id); }
+
+      var btnProtect = $('btn-protect');
+      var btnPause = $('btn-pause');
+      var btnFamily = $('btn-family');
+      var btnBoot = $('btn-boot');
+      var btnUpd = $('btn-upd');
+      var badge = $('state-badge');
+      var msg = $('msg');
+
+      function setMsg(text, isBusy) {
+        msg.textContent = text;
+        msg.className = isBusy ? 'status-line busy' : 'status-line';
+      }
+
+      function setBusy(flag, text) {
+        busy = flag;
+        btnProtect.disabled = flag;
+        btnFamily.disabled = flag;
+        btnBoot.disabled = flag;
+        btnUpd.disabled = flag;
+        btnPause.disabled = flag || state.mode === 'OFF';
+        if (text) { setMsg(text, flag); }
+      }
+
+      function run(args, cb) {
+        if (!window.PalmServiceBridge) {
+          setMsg('This control app runs on a rooted LG webOS TV.', false);
+          if (cb) { cb(''); }
+          return;
+        }
+        var bridge = new window.PalmServiceBridge();
+        var key = String(Math.random());
+        live[key] = bridge;
+        bridge.onservicecallback = function (raw) {
+          delete live[key];
+          var res;
+          try { res = JSON.parse(raw); } catch (e) { res = {}; }
+          var out = res.stdoutString || res.errorText || '';
+          if (cb) { cb(out); }
+        };
+        bridge.call(
+          'luna://org.webosbrew.hbchannel.service/exec',
+          JSON.stringify({ command: CTL + args + ' 2>&1' })
+        );
+      }
+
+      function safeDomain(dom) {
+        return /^[a-zA-Z0-9][a-zA-Z0-9._-]*\.[a-zA-Z0-9._-]*[a-zA-Z0-9]$/.test(dom);
+      }
+
+      function runAction(args, pendingText, focusId) {
+        if (busy) { return; }
+        setBusy(true, pendingText || 'Working…');
+        run(args, function (out) {
+          var firstLine = (out || '').replace(/^\s+|\s+$/g, '').split('\n')[0];
+          setBusy(false, firstLine || 'Done');
+          load(focusId);
+        });
+      }
+
+      function renderControls() {
+        badge.className = 'badge' + (state.mode === 'ON' ? ' on' : (state.mode === 'PAUSED' ? ' paused' : ''));
+        badge.textContent = state.mode === 'ON' ? 'Protected' : (state.mode === 'PAUSED' ? 'Paused (5 min)' : 'Off');
+
+        btnProtect.textContent = state.mode === 'OFF' ? 'Protection OFF – Turn on' : 'Protection ON – Turn off';
+        btnProtect.className = state.mode === 'OFF' ? '' : 'on';
+
+        btnPause.textContent = state.mode === 'PAUSED' ? 'Resume now' : 'Pause 5 min';
+        btnPause.className = state.mode === 'PAUSED' ? 'paused' : '';
+        btnPause.disabled = busy || state.mode === 'OFF';
+
+        btnFamily.textContent = 'Family: ' + (state.family ? 'on' : 'off');
+        btnFamily.className = state.family ? 'family-on' : '';
+
+        btnBoot.textContent = 'Start on boot: ' + (state.boot ? 'on' : 'off');
+        btnUpd.textContent = 'Update check: ' + (state.upd ? 'on' : 'off');
+      }
+
+      function renderLists() {
+        var allowSec = $('allow-section');
+        var allowList = $('allow-list');
+        allowList.innerHTML = '';
+        if (state.rules.length > 0) {
+          allowSec.className = 'row';
+          for (var i = 0; i < state.rules.length; i++) {
+            (function (dom) {
+              var b = document.createElement('button');
+              b.type = 'button';
+              b.className = 'chip';
+              b.setAttribute('data-nav', 'allow');
+              b.setAttribute('data-domain', dom);
+              b.textContent = dom + ' ×';
+              b.onclick = function () {
+                if (safeDomain(dom)) {
+                  runAction('unallow ' + dom, 'Removing ' + dom + '…', 'btn-protect');
+                }
+              };
+              allowList.appendChild(b);
+            })(state.rules[i]);
+          }
+        } else {
+          allowSec.className = 'row hidden';
+        }
+
+        var topList = $('top-list');
+        topList.innerHTML = '';
+        if (state.top.length === 0) {
+          var empty = document.createElement('div');
+          empty.className = 'empty';
+          empty.textContent = state.mode === 'OFF' ? 'Turn protection on to see blocked domains.' : 'No blocked domains yet.';
+          topList.appendChild(empty);
+          return;
+        }
+        for (var j = 0; j < state.top.length; j++) {
+          (function (entry) {
+            var dom = Object.keys(entry)[0];
+            var count = entry[dom];
+            var isAllowed = state.rules.indexOf(dom) !== -1;
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'domain-btn';
+            btn.setAttribute('data-nav', 'domain');
+            btn.setAttribute('data-domain', dom);
+
+            var left = document.createElement('span');
+            left.className = 'domain-name';
+            left.textContent = dom;
+
+            var right = document.createElement('span');
+            right.className = 'domain-meta';
+            right.textContent = count + (isAllowed ? ' · allowed' : ' · OK to allow');
+
+            btn.appendChild(left);
+            btn.appendChild(right);
+            btn.onclick = function () {
+              if (!safeDomain(dom)) { return; }
+              if (isAllowed) {
+                runAction('unallow ' + dom, 'Removing ' + dom + '…', 'btn-protect');
+              } else {
+                runAction('allow ' + dom, 'Allowlisting ' + dom + '…', 'btn-protect');
+              }
+            };
+            topList.appendChild(btn);
+          })(state.top[j]);
+        }
+      }
+
+      function restoreFocus(targetId, prevDomain) {
+        if (targetId && $(targetId)) {
+          $(targetId).focus();
+          return;
+        }
+        if (prevDomain) {
+          var btns = document.querySelectorAll('[data-domain]');
+          for (var i = 0; i < btns.length; i++) {
+            if (btns[i].getAttribute('data-domain') === prevDomain) {
+              btns[i].focus();
+              return;
+            }
+          }
+        }
+      }
+
+      function load(focusId) {
+        var activeEl = document.activeElement;
+        var prevId = activeEl && activeEl.id ? activeEl.id : '';
+        var prevDomain = activeEl && activeEl.getAttribute ? activeEl.getAttribute('data-domain') : '';
+        run('status', function (raw) {
+          if (!raw) { return; }
+          var lines = raw.split('\n');
+          var statsJson = '';
+          for (var i = 0; i < lines.length; i++) {
+            var line = lines[i].replace(/\r$/, '');
+            if (line.indexOf('STATE=') === 0) {
+              state.mode = line.slice(6) || 'OFF';
+            } else if (line.indexOf('BOOT=') === 0) {
+              state.boot = line.slice(5) === 'ON';
+            } else if (line.indexOf('UPD=') === 0) {
+              state.upd = line.slice(4) === 'ON';
+            } else if (line.indexOf('FAMILY=') === 0) {
+              state.family = line.slice(7) === 'ON';
+            } else if (line.indexOf('RULES=') === 0) {
+              var rStr = line.slice(6);
+              state.rules = rStr ? rStr.split(',').filter(Boolean) : [];
+            } else if (line.indexOf('STATS=') === 0) {
+              statsJson = line.slice(6);
+            }
+          }
+
+          if (statsJson) {
+            try {
+              var s = JSON.parse(statsJson);
+              var q = s.num_dns_queries || 0;
+              var x = s.num_blocked_filtering || 0;
+              $('q').textContent = String(q);
+              $('x').textContent = String(x);
+              $('r').textContent = (q ? Math.round((x / q) * 100) : 0) + '%';
+              state.top = s.top_blocked_domains || [];
+            } catch (e) {
+              // Keep last stats while AdGuard Home finishes starting.
+            }
+          } else if (state.mode === 'OFF') {
+            state.top = [];
+          }
+
+          renderControls();
+          renderLists();
+          restoreFocus(focusId || prevId, prevDomain);
+        });
+      }
+
+      function startPolling() {
+        stopPolling();
+        pollTimer = window.setInterval(function () {
+          if (!busy && !document.hidden) {
+            load();
+          }
+        }, 10000);
+      }
+
+      function stopPolling() {
+        if (pollTimer) {
+          window.clearInterval(pollTimer);
+          pollTimer = null;
+        }
+      }
+
+      function getToolbarButtons() {
+        var ids = ['btn-protect', 'btn-pause', 'btn-family', 'btn-boot', 'btn-upd'];
+        var list = [];
+        for (var i = 0; i < ids.length; i++) {
+          var el = $(ids[i]);
+          if (el && !el.disabled) { list.push(el); }
+        }
+        return list;
+      }
+
+      function getAllFocusable() {
+        var nodes = document.querySelectorAll('button:not(:disabled)');
+        return Array.prototype.slice.call(nodes);
+      }
+
+      document.addEventListener('keydown', function (e) {
+        var k = e.keyCode || e.which;
+        var active = document.activeElement;
+        var toolbar = getToolbarButtons();
+        var allowChips = Array.prototype.slice.call(document.querySelectorAll('[data-nav="allow"]'));
+        var domains = Array.prototype.slice.call(document.querySelectorAll('[data-nav="domain"]'));
+
+        var ti = toolbar.indexOf(active);
+        var ai = allowChips.indexOf(active);
+        var di = domains.indexOf(active);
+
+        if (k === 37 || k === 39) { // Left / Right
+          var dir = k === 37 ? -1 : 1;
+          if (ti !== -1 && toolbar.length) {
+            toolbar[(ti + dir + toolbar.length) % toolbar.length].focus();
+            e.preventDefault();
+          } else if (ai !== -1 && allowChips.length) {
+            allowChips[(ai + dir + allowChips.length) % allowChips.length].focus();
+            e.preventDefault();
+          }
+        } else if (k === 40) { // Down
+          if (ti !== -1) {
+            if (allowChips.length) { allowChips[0].focus(); }
+            else if (domains.length) { domains[0].focus(); }
+            e.preventDefault();
+          } else if (ai !== -1 && domains.length) {
+            domains[0].focus();
+            e.preventDefault();
+          } else if (di !== -1 && di < domains.length - 1) {
+            domains[di + 1].focus();
+            e.preventDefault();
+          } else if (di === -1 && ti === -1 && ai === -1) {
+            var all = getAllFocusable();
+            if (all.length) { all[0].focus(); }
+            e.preventDefault();
+          }
+        } else if (k === 38) { // Up
+          if (di > 0) {
+            domains[di - 1].focus();
+            e.preventDefault();
+          } else if (di === 0) {
+            if (allowChips.length) { allowChips[0].focus(); }
+            else if (toolbar.length) { toolbar[0].focus(); }
+            e.preventDefault();
+          } else if (ai !== -1 && toolbar.length) {
+            toolbar[0].focus();
+            e.preventDefault();
+          }
+        }
+      }, false);
+
+      btnProtect.onclick = function () {
+        runAction(state.mode === 'OFF' ? 'on' : 'off', state.mode === 'OFF' ? 'Starting AdGuard Home… this can take a minute.' : 'Stopping protection…', 'btn-protect');
+      };
+      btnPause.onclick = function () {
+        runAction(state.mode === 'PAUSED' ? 'resume' : 'pause', state.mode === 'PAUSED' ? 'Resuming protection…' : 'Pausing for 5 minutes…', 'btn-pause');
+      };
+      btnFamily.onclick = function () {
+        runAction('family ' + (state.family ? 'off' : 'on'), 'Updating upstream filter…', 'btn-family');
+      };
+      btnBoot.onclick = function () {
+        runAction('boot ' + (state.boot ? 'off' : 'on'), 'Updating boot setting…', 'btn-boot');
+      };
+      btnUpd.onclick = function () {
+        runAction('updates ' + (state.upd ? 'off' : 'on'), 'Checking for AdGuard Home updates…', 'btn-upd');
+      };
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) {
+          stopPolling();
+        } else {
+          load();
+          startPolling();
+        }
+      });
+
+      btnProtect.focus();
+      load('btn-protect');
+      startPolling();
+    })();
+  </script>
+</body>
+</html>

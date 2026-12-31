@@ -1,0 +1,31 @@
+# Changelog
+
+## 0.3.0
+
+### Added
+- **Family filter toggle:** Switch encrypted upstream DNS directly from the TV between **Quad9** (`dns10.quad9.net`) and **AdGuard Family Protection** (`family.adguard-dns.com`) to block adult domains alongside ads and trackers.
+- **Instant 5-minute Pause / Resume:** Uses AdGuard Home's `/control/protection` API (`duration: 300000`) to pause filtering immediately without killing the process or unmounting `resolv.conf`.
+- **OK-to-allowlist:** Entries in **Most blocked** are now focusable buttons—press **OK** to add `@@||domain^` persistently in `/media/developer/tvshield/allowlist.txt` and sync via `/control/filtering/set_rules`. Allowlisted domains appear in a chip bar where pressing **OK** removes them.
+- **4 MB in-memory DNS cache** (`cache_size: 4194304`) in default `agh.yaml` for snappier lookups.
+- **`ctl.sh uninstall` helper** to stop protection, remove the boot script, clean watcher/updater PIDs, and remove temporary runtime files cleanly.
+
+### Fixed
+- **Real DNS fallback:** Reads existing `nameserver` entries from `/var/lib/misc/resolv.conf` before bind-mounting instead of assuming `127.0.0.1` always runs a local resolver.
+- **Safer unmount & log check:** Falls back to `umount -l` on busy mounts and checks `[ -f "$D/agh.log" ]` before checking file size in `watch`.
+- **Proper background pause:** Stops the 10-second `setInterval` status poll on `visibilitychange` when the app is hidden and refreshes immediately on return.
+- **Action locking:** Guards all toolbar controls (**Protection**, **Pause**, **Family**, **Start on boot**, **Update check**) with `busy` so rapid remote presses cannot race.
+- **Repository cleanup:** Removed the accidentally committed `_.git/` directory and leftover unused Tailscale fork files (`app/js/*`, `app/css/*`, `service/*`, unused screenshots) so both the repo and `.ipk` are clean and minimal.
+- **Corrected repository URLs** in `README.md`, `org.tvshield.webos.yml`, and `org.tvshield.webos.manifest.json`.
+
+### Bundled binary
+- AdGuard Home `v1.0.3` (`linux_arm64` and `linux_armv7`, unmodified, GPL-3.0).
+
+## 0.2.0
+
+- Added optional AdGuard Home update check with TV toast notification.
+- Expanded **Most blocked** list to show all entries with Up/Down scrolling.
+- Bundled AdGuard Home `v1.0.3` (GPL-3.0).
+
+## 0.1.0
+
+- Initial release with Protection on/off toggle, Start on boot, DNS statistics, and encrypted Quad9 upstream DNS.

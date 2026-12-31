@@ -1,1 +1,14 @@
-{"id":"org.tvshield.webos","version":"0.2.0","vendor":"Unofficial","type":"web","main":"index.html","title":"TV Shield","icon":"icon.png","largeIcon":"largeIcon.png"}
+{
+  "id": "org.tvshield.webos",
+  "version": "0.3.0",
+  "vendor": "Unofficial",
+  "type": "web",
+  "main": "index.html",
+  "title": "TV Shield",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "bgColor": "#161a20",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": false,
+  "handlesRelaunch": true
+}
