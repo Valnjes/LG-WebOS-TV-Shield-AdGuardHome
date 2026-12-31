@@ -3,26 +3,29 @@ body{margin:0;padding:4vw 6vw;background:#1f242b;color:#eee;font:1.4vw sans-seri
 h1{font-size:2.4vw;margin:0 0 2vw}h1 img{width:3.6vw;vertical-align:middle;margin-right:1vw}
 button{font:inherit;color:#eee;background:#2c333c;border:.25vw solid transparent;border-radius:.6vw;padding:1vw 2vw;margin:0 1vw 1vw 0}
 button:focus{outline:0;border-color:#fff}.on{background:#3f9e55}
-.row{display:flex}.c{flex:1;background:#2a3038;border-radius:.8vw;padding:1.5vw;margin:1vw 1vw 0 0;border-top:.3vw solid #67b279}
+.row{display:flex}#top div span:first-child{word-break:break-all;margin-right:1vw}.c{flex:1;background:#2a3038;border-radius:.8vw;padding:1.5vw;margin:1vw 1vw 0 0;border-top:.3vw solid #67b279}
 .c b{display:block;font-size:3vw}small{color:#9aa4af}#top div{display:flex;justify-content:space-between;margin-top:.6vw}
 </style></head><body>
 <h1><img src="largeIcon.png">TV Shield</h1>
-<button id="p">…</button><button id="b">Start on boot: off</button>
+<button id="p">…</button><button id="b">Start on boot: off</button><button id="u">Update check: off</button>
 <div id="m"><small>Unofficial app, powered by AdGuard Home. Protects this TV only.</small></div>
 <div class="row"><div class="c">DNS queries<b id="q">–</b></div><div class="c">Blocked<b id="x">–</b></div><div class="c">Blocked share<b id="r">–</b></div></div>
 <div class="row"><div class="c" id="top">Most blocked</div></div>
 <script>
-var on=false,boot=false,busy=false,live={},$=function(i){return document.getElementById(i)};
+var on=false,boot=false,upd=false,busy=false,live={},$=function(i){return document.getElementById(i)};
 function run(a,cb){if(!window.PalmServiceBridge){$('m').textContent='Only works on the TV.';return}
 var s=new PalmServiceBridge(),k=Math.random();live[k]=s;s.onservicecallback=function(m){delete live[k];var r=JSON.parse(m);cb(r.stdoutString||r.errorText||'')};
 s.call('luna://org.webosbrew.hbchannel.service/exec',JSON.stringify({command:'sh /media/developer/apps/usr/palm/applications/org.tvshield.webos/bin/ctl.sh '+a+' 2>&1'}))}
-function load(){run('status',function(t){var l=t.split('\n');on=l[0]==='ON';boot=l[1]==='BOOT';
+function load(){run('status',function(t){var l=t.split('\n');on=l[0]==='ON';boot=l[1]==='BOOT';upd=l[2]==='UPD';$('u').textContent='Update check: '+(upd?'on':'off');
 $('p').textContent=on?'Protection ON – turn off':'Protection OFF – turn on';$('p').className=on?'on':'';$('b').textContent='Start on boot: '+(boot?'on':'off');
-var s;try{s=JSON.parse(l.slice(2).join(''))}catch(e){return}
+var s;try{s=JSON.parse(l.slice(3).join(''))}catch(e){return}
 var q=s.num_dns_queries,x=s.num_blocked_filtering;$('q').textContent=q;$('x').textContent=x;$('r').textContent=(q?Math.round(x/q*100):0)+'%';
-var d=$('top');d.textContent='Most blocked (last 24 hours)';(s.top_blocked_domains||[]).slice(0,7).forEach(function(o){var n=Object.keys(o)[0],e=document.createElement('div'),a=document.createElement('span'),c=document.createElement('span');a.textContent=n;c.textContent=o[n];e.appendChild(a);e.appendChild(c);d.appendChild(e)})})}
+var d=$('top');d.textContent='Most blocked (last 24 hours)';(s.top_blocked_domains||[]).forEach(function(o){var n=Object.keys(o)[0],e=document.createElement('div'),a=document.createElement('span'),c=document.createElement('span');a.textContent=n;c.textContent=o[n];e.appendChild(a);e.appendChild(c);d.appendChild(e)})})}
 $('p').onclick=function(){if(busy)return;busy=true;$('m').textContent='Working… this can take a minute.';run(on?'off':'on',function(t){busy=false;$('m').textContent=t;load()})};
+$('u').onclick=function(){$('m').textContent='Checking…';run('updates '+(upd?'off':'on'),function(t){$('m').textContent=t;load()})};
 $('b').onclick=function(){run('boot '+(boot?'off':'on'),load)};
-document.onkeydown=function(e){var n={37:'p',39:'b'}[e.keyCode];if(n){$(n).focus();e.preventDefault()}};
+document.onkeydown=function(e){var k=e.keyCode,ids=['p','b','u'],i=ids.indexOf(document.activeElement.id);
+if(k===37||k===39){$(ids[Math.max(0,Math.min(2,(i<0?0:i)+(k===37?-1:1)))]).focus();e.preventDefault()}
+else if(k===38||k===40){window.scrollBy(0,(k===38?-1:1)*window.innerHeight*.4);e.preventDefault()}};
 $('p').focus();load();setInterval(load,10000);
 </script></body></html>
