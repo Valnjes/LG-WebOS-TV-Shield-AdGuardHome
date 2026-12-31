@@ -1,5 +1,7 @@
 ## TV Shield v0.3.0
 
+![TV Shield v0.3.0 screen](https://raw.githubusercontent.com/Valnjes/TV-Shield-WebOS-AdGuardHome/main/screenshots/main.png)
+
 ### Highlights
 - **Family filter toggle:** Switch between **Quad9** (ads + trackers + malware) and **AdGuard Family Protection** (also blocks adult domains) right on the TV.
 - **Instant 5-minute Pause / Resume:** Pauses filtering via AdGuard Home's local API without stopping the daemon or unmounting `resolv.conf`.
