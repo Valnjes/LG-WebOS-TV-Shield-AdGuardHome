@@ -57,6 +57,25 @@ To build against a different AdGuard Home release tag:
 sh build.sh v1.0.3
 ```
 
+## Changelog
+
+### 0.3.0
+- **Family filter toggle:** Switch encrypted upstream DNS between **Quad9** (`dns10.quad9.net`) and **AdGuard Family Protection** (`family.adguard-dns.com`) to block adult domains alongside ads and trackers.
+- **Instant 5-minute Pause / Resume:** Uses AdGuard Home's `/control/protection` API without stopping the daemon or unmounting `resolv.conf`.
+- **OK to allowlist:** Scroll **Most blocked** with Up/Down and press **OK** to whitelist a domain (`@@||domain^`) persistently; remove domains from the **Allowlisted domains** strip.
+- **Real DNS fallback & cleaner shutdown:** Saves existing nameservers before bind-mounting, adds lazy `umount -l`, guards `agh.log` checks, adds a 4 MB DNS cache, and adds `ctl.sh uninstall`.
+- **UI & repo cleanup:** Locks all buttons while busy, pauses background polling when hidden, removes leftover Tailscale files and `_.git/`, and fixes repository URLs.
+
+### 0.2.0
+- Added optional AdGuard Home update check with TV toast notification.
+- Expanded **Most blocked** list to show all entries with Up/Down scrolling.
+- Bundled AdGuard Home `v1.0.3` (GPL-3.0).
+
+### 0.1.0
+- Initial release with Protection on/off toggle, Start on boot, DNS statistics, and encrypted Quad9 upstream DNS.
+
+See [CHANGELOG.md](CHANGELOG.md) for the full release history.
+
 ## License
 
 GPL-3.0 — see [LICENSE](LICENSE). The release `.ipk` includes unmodified AdGuard Home binaries (GPL-3.0); source: https://github.com/AdguardTeam/AdGuardHome.
