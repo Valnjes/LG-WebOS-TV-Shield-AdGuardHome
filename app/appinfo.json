@@ -1,6 +1,6 @@
 {
   "id": "org.tvshield.webos",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "vendor": "Unofficial",
   "type": "web",
   "main": "index.html",
@@ -10,5 +10,5 @@
   "bgColor": "#161a20",
   "resolution": "1920x1080",
   "disableBackHistoryAPI": false,
-  "handlesRelaunch": true
+  "handlesRelaunch": false
 }

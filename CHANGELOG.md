@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+### Fixed
+- **Reopening from background:** Set `"handlesRelaunch": false` in `appinfo.json` (previously `true` without an `activate()` handler caused webOS to withhold bringing the app window to the foreground) and added a `webOSRelaunch` listener that calls `webOSSystem.activate()` / `PalmSystem.activate()`, refreshes stats, and resumes polling.
+
 ## 0.3.0
 
 ### Added

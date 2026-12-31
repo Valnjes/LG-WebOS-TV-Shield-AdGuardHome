@@ -21,7 +21,7 @@ Block ads, trackers, and optional adult domains on a rooted LG webOS TV, powered
 
 ## Install
 
-Download `org.tvshield.webos_0.3.0_all.ipk` from [Releases](https://github.com/Valnjes/TV-Shield-WebOS-AdGuardHome/releases), install it via Homebrew Channel or `ares-install`, then open **TV Shield** and turn protection on.
+Download `org.tvshield.webos_0.3.1_all.ipk` from [Releases](https://github.com/Valnjes/TV-Shield-WebOS-AdGuardHome/releases), install it via Homebrew Channel or `ares-install`, then open **TV Shield** and turn protection on.
 
 ## How it works
 
@@ -58,6 +58,9 @@ sh build.sh v1.0.3
 ```
 
 ## Changelog
+
+### 0.3.1
+- **Fixed reopening from background:** Set `"handlesRelaunch": false` in `appinfo.json` and added a `webOSRelaunch` handler calling `activate()` and refreshing stats so reopening TV Shield from the launcher brings it straight back to the foreground without closing it first.
 
 ### 0.3.0
 - **Family filter toggle:** Switch encrypted upstream DNS between **Quad9** (`dns10.quad9.net`) and **AdGuard Family Protection** (`family.adguard-dns.com`) to block adult domains alongside ads and trackers.

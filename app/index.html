@@ -503,6 +503,16 @@
         runAction('updates ' + (state.upd ? 'off' : 'on'), 'Checking for AdGuard Home updates…', 'btn-upd');
       };
 
+      document.addEventListener('webOSRelaunch', function () {
+        if (window.webOSSystem && typeof window.webOSSystem.activate === 'function') {
+          window.webOSSystem.activate();
+        } else if (window.PalmSystem && typeof window.PalmSystem.activate === 'function') {
+          window.PalmSystem.activate();
+        }
+        load('btn-protect');
+        startPolling();
+      });
+
       document.addEventListener('visibilitychange', function () {
         if (document.hidden) {
           stopPolling();
