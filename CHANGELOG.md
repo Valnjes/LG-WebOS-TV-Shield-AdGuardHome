@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2
+
+### Added
+- **Allowlisted Domains button & pop-up:** Added an **Allowlisted Domains (N)** button right after **Update check** that opens a D-pad-friendly modal listing every allowlisted domain so you can press **OK** to delete it and block it again (pressing **Back** closes the modal). Removed the inline chip strip to keep the main screen clean.
+
 ## 0.3.1
 
 ### Fixed

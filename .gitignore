@@ -1,0 +1,9 @@
+out/
+dist/
+node_modules/
+app/bin/agh-arm64
+app/bin/agh-armv7
+*.ipk
+*.zip
+.DS_Store
+_.git/

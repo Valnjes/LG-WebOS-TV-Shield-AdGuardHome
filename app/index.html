@@ -92,18 +92,60 @@
       align-items: center;
     }
     .section-title small { font-weight: 400; font-size: 1.05vw; color: #8b97a8; }
-    .chips {
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(8, 10, 14, 0.82);
       display: flex;
-      flex-wrap: wrap;
-      gap: .6vw;
+      align-items: center;
+      justify-content: center;
+      padding: 4vw;
+      z-index: 50;
     }
-    .chip {
-      padding: .5vw 1vw;
+    .modal-card {
+      width: 100%;
+      max-width: 68vw;
+      max-height: 82vh;
+      display: flex;
+      flex-direction: column;
+      background: #1b2028;
+      border: .2vw solid #394454;
+      border-top: .32vw solid #38bdf8;
+      border-radius: .9vw;
+      padding: 2vw 2.2vw;
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: .5vw;
+    }
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.8vw;
+      color: #fff;
+    }
+    .modal-sub {
       font-size: 1.1vw;
-      background: #232c38;
-      border-color: #3b4b5e;
-      border-radius: 999px;
+      color: #9aa6b5;
+      margin-bottom: 1.2vw;
     }
+    .modal-scroll {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: .55vw;
+      padding-right: .3vw;
+    }
+    .btn-remove-meta {
+      white-space: nowrap;
+      font-size: 1.1vw;
+      color: #fda4af;
+    }
+    .domain-btn:focus .btn-remove-meta { color: #ffe4e6; }
     .domain-list {
       display: flex;
       flex-direction: column;
@@ -151,6 +193,7 @@
     <button id="btn-family" type="button">Family: off</button>
     <button id="btn-boot" type="button">Start on boot: off</button>
     <button id="btn-upd" type="button">Update check: off</button>
+    <button id="btn-allow-modal" type="button">Allowlisted Domains (0)</button>
   </div>
 
   <div id="msg" class="status-line">Unofficial app powered by AdGuard Home. Protects this TV only.</div>
@@ -159,16 +202,6 @@
     <div class="card"><div class="card-label">DNS queries (24h)</div><b id="q">–</b></div>
     <div class="card"><div class="card-label">Blocked (24h)</div><b id="x">–</b></div>
     <div class="card"><div class="card-label">Blocked share</div><b id="r">–</b></div>
-  </div>
-
-  <div id="allow-section" class="row hidden">
-    <div class="card">
-      <div class="section-title">
-        <span>Allowlisted domains</span>
-        <small>Press OK on a domain to remove</small>
-      </div>
-      <div id="allow-list" class="chips"></div>
-    </div>
   </div>
 
   <div class="row">
@@ -183,6 +216,17 @@
     </div>
   </div>
 
+  <div id="allow-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="allow-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="allow-modal-title">Allowlisted Domains</h2>
+        <button id="btn-allow-close" type="button">Close</button>
+      </div>
+      <div class="modal-sub">Press OK on a domain to delete it and block it again · Back to close</div>
+      <div id="allow-modal-list" class="modal-scroll"></div>
+    </div>
+  </div>
+
   <script>
     (function () {
       'use strict';
@@ -190,6 +234,7 @@
       var CTL = 'sh /media/developer/apps/usr/palm/applications/org.tvshield.webos/bin/ctl.sh ';
       var state = { mode: 'OFF', boot: false, upd: false, family: false, rules: [], top: [] };
       var busy = false;
+      var allowModalOpen = false;
       var pollTimer = null;
       var live = {};
 
@@ -200,6 +245,10 @@
       var btnFamily = $('btn-family');
       var btnBoot = $('btn-boot');
       var btnUpd = $('btn-upd');
+      var btnAllowModal = $('btn-allow-modal');
+      var allowModal = $('allow-modal');
+      var allowModalList = $('allow-modal-list');
+      var btnAllowClose = $('btn-allow-close');
       var badge = $('state-badge');
       var msg = $('msg');
 
@@ -214,6 +263,7 @@
         btnFamily.disabled = flag;
         btnBoot.disabled = flag;
         btnUpd.disabled = flag;
+        btnAllowModal.disabled = flag;
         btnPause.disabled = flag || state.mode === 'OFF';
         if (text) { setMsg(text, flag); }
       }
@@ -270,33 +320,69 @@
 
         btnBoot.textContent = 'Start on boot: ' + (state.boot ? 'on' : 'off');
         btnUpd.textContent = 'Update check: ' + (state.upd ? 'on' : 'off');
+        btnAllowModal.textContent = 'Allowlisted Domains (' + state.rules.length + ')';
+      }
+
+      function renderAllowModalList() {
+        allowModalList.innerHTML = '';
+        if (state.rules.length === 0) {
+          var none = document.createElement('div');
+          none.className = 'empty';
+          none.textContent = 'No allowlisted domains. Press OK on any blocked domain on the main screen to allow it.';
+          allowModalList.appendChild(none);
+          return;
+        }
+        for (var i = 0; i < state.rules.length; i++) {
+          (function (dom, idx) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'domain-btn';
+            btn.setAttribute('data-nav', 'allow-item');
+            btn.setAttribute('data-allow-domain', dom);
+            btn.disabled = busy;
+
+            var left = document.createElement('span');
+            left.className = 'domain-name';
+            left.textContent = dom;
+
+            var right = document.createElement('span');
+            right.className = 'btn-remove-meta';
+            right.textContent = 'OK to delete';
+
+            btn.appendChild(left);
+            btn.appendChild(right);
+            btn.onclick = function () {
+              if (!safeDomain(dom) || busy) { return; }
+              var nextDom = idx < state.rules.length - 1 ? state.rules[idx + 1] : (idx > 0 ? state.rules[idx - 1] : '');
+              setBusy(true, 'Removing ' + dom + '…');
+              run('unallow ' + dom, function (out) {
+                var firstLine = (out || '').replace(/^\s+|\s+$/g, '').split('\n')[0];
+                setBusy(false, firstLine || 'Removed ' + dom);
+                load(nextDom ? '' : 'btn-allow-close', nextDom);
+              });
+            };
+            allowModalList.appendChild(btn);
+          })(state.rules[i], i);
+        }
+      }
+
+      function openAllowModal() {
+        allowModalOpen = true;
+        renderAllowModalList();
+        allowModal.className = 'modal-backdrop';
+        var first = allowModalList.querySelector('[data-nav="allow-item"]');
+        if (first) { first.focus(); }
+        else { btnAllowClose.focus(); }
+      }
+
+      function closeAllowModal() {
+        allowModalOpen = false;
+        allowModal.className = 'modal-backdrop hidden';
+        btnAllowModal.focus();
       }
 
       function renderLists() {
-        var allowSec = $('allow-section');
-        var allowList = $('allow-list');
-        allowList.innerHTML = '';
-        if (state.rules.length > 0) {
-          allowSec.className = 'row';
-          for (var i = 0; i < state.rules.length; i++) {
-            (function (dom) {
-              var b = document.createElement('button');
-              b.type = 'button';
-              b.className = 'chip';
-              b.setAttribute('data-nav', 'allow');
-              b.setAttribute('data-domain', dom);
-              b.textContent = dom + ' ×';
-              b.onclick = function () {
-                if (safeDomain(dom)) {
-                  runAction('unallow ' + dom, 'Removing ' + dom + '…', 'btn-protect');
-                }
-              };
-              allowList.appendChild(b);
-            })(state.rules[i]);
-          }
-        } else {
-          allowSec.className = 'row hidden';
-        }
+        renderAllowModalList();
 
         var topList = $('top-list');
         topList.innerHTML = '';
@@ -342,6 +428,21 @@
       }
 
       function restoreFocus(targetId, prevDomain) {
+        if (allowModalOpen) {
+          if (prevDomain) {
+            var abtns = allowModalList.querySelectorAll('[data-allow-domain]');
+            for (var a = 0; a < abtns.length; a++) {
+              if (abtns[a].getAttribute('data-allow-domain') === prevDomain) {
+                abtns[a].focus();
+                return;
+              }
+            }
+          }
+          var firstAllow = allowModalList.querySelector('[data-nav="allow-item"]');
+          if (firstAllow) { firstAllow.focus(); }
+          else { btnAllowClose.focus(); }
+          return;
+        }
         if (targetId && $(targetId)) {
           $(targetId).focus();
           return;
@@ -357,10 +458,10 @@
         }
       }
 
-      function load(focusId) {
+      function load(focusId, focusAllowDomain) {
         var activeEl = document.activeElement;
         var prevId = activeEl && activeEl.id ? activeEl.id : '';
-        var prevDomain = activeEl && activeEl.getAttribute ? activeEl.getAttribute('data-domain') : '';
+        var prevDomain = focusAllowDomain || (activeEl && activeEl.getAttribute ? (activeEl.getAttribute('data-allow-domain') || activeEl.getAttribute('data-domain')) : '');
         run('status', function (raw) {
           if (!raw) { return; }
           var lines = raw.split('\n');
@@ -422,7 +523,7 @@
       }
 
       function getToolbarButtons() {
-        var ids = ['btn-protect', 'btn-pause', 'btn-family', 'btn-boot', 'btn-upd'];
+        var ids = ['btn-protect', 'btn-pause', 'btn-family', 'btn-boot', 'btn-upd', 'btn-allow-modal'];
         var list = [];
         for (var i = 0; i < ids.length; i++) {
           var el = $(ids[i]);
@@ -439,12 +540,35 @@
       document.addEventListener('keydown', function (e) {
         var k = e.keyCode || e.which;
         var active = document.activeElement;
+
+        if (allowModalOpen) {
+          if (k === 461 || k === 27) { // Back / Esc closes modal
+            closeAllowModal();
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+          }
+          var mItems = [btnAllowClose].concat(
+            Array.prototype.slice.call(allowModalList.querySelectorAll('[data-nav="allow-item"]:not(:disabled)'))
+          );
+          var mi = mItems.indexOf(active);
+          if (k === 40) { // Down
+            mItems[(mi + 1) % mItems.length].focus();
+            e.preventDefault();
+          } else if (k === 38) { // Up
+            mItems[(mi - 1 + mItems.length) % mItems.length].focus();
+            e.preventDefault();
+          } else if (k === 37 || k === 39) {
+            btnAllowClose.focus();
+            e.preventDefault();
+          }
+          return;
+        }
+
         var toolbar = getToolbarButtons();
-        var allowChips = Array.prototype.slice.call(document.querySelectorAll('[data-nav="allow"]'));
         var domains = Array.prototype.slice.call(document.querySelectorAll('[data-nav="domain"]'));
 
         var ti = toolbar.indexOf(active);
-        var ai = allowChips.indexOf(active);
         var di = domains.indexOf(active);
 
         if (k === 37 || k === 39) { // Left / Right
@@ -452,22 +576,15 @@
           if (ti !== -1 && toolbar.length) {
             toolbar[(ti + dir + toolbar.length) % toolbar.length].focus();
             e.preventDefault();
-          } else if (ai !== -1 && allowChips.length) {
-            allowChips[(ai + dir + allowChips.length) % allowChips.length].focus();
-            e.preventDefault();
           }
         } else if (k === 40) { // Down
-          if (ti !== -1) {
-            if (allowChips.length) { allowChips[0].focus(); }
-            else if (domains.length) { domains[0].focus(); }
-            e.preventDefault();
-          } else if (ai !== -1 && domains.length) {
+          if (ti !== -1 && domains.length) {
             domains[0].focus();
             e.preventDefault();
           } else if (di !== -1 && di < domains.length - 1) {
             domains[di + 1].focus();
             e.preventDefault();
-          } else if (di === -1 && ti === -1 && ai === -1) {
+          } else if (di === -1 && ti === -1) {
             var all = getAllFocusable();
             if (all.length) { all[0].focus(); }
             e.preventDefault();
@@ -476,11 +593,7 @@
           if (di > 0) {
             domains[di - 1].focus();
             e.preventDefault();
-          } else if (di === 0) {
-            if (allowChips.length) { allowChips[0].focus(); }
-            else if (toolbar.length) { toolbar[0].focus(); }
-            e.preventDefault();
-          } else if (ai !== -1 && toolbar.length) {
+          } else if (di === 0 && toolbar.length) {
             toolbar[0].focus();
             e.preventDefault();
           }
@@ -502,6 +615,11 @@
       btnUpd.onclick = function () {
         runAction('updates ' + (state.upd ? 'off' : 'on'), 'Checking for AdGuard Home updates…', 'btn-upd');
       };
+      btnAllowModal.onclick = openAllowModal;
+      btnAllowClose.onclick = closeAllowModal;
+      allowModal.onclick = function (e) {
+        if (e.target === allowModal) { closeAllowModal(); }
+      };
 
       document.addEventListener('webOSRelaunch', function () {
         if (window.webOSSystem && typeof window.webOSSystem.activate === 'function') {
@@ -509,7 +627,7 @@
         } else if (window.PalmSystem && typeof window.PalmSystem.activate === 'function') {
           window.PalmSystem.activate();
         }
-        load('btn-protect');
+        load(allowModalOpen ? '' : 'btn-protect');
         startPolling();
       });
 

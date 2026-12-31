@@ -9,7 +9,7 @@ Block ads, trackers, and optional adult domains on a rooted LG webOS TV, powered
 - Turn protection on and off with the remote
 - **Instant 5-minute Pause / Resume** via AdGuard Home's local API (keeps the DNS mount intact)
 - **Family filter toggle** — switches upstream DNS between **Quad9** (malware + ads) and **AdGuard Family Protection** (ads + trackers + adult domains)
-- **OK to allowlist** — scroll through **Most blocked** with Up/Down and press **OK** to allowlist a domain (`@@||domain^`) if a stream CDN gets blocked; remove allowlisted domains from the top chip bar
+- **OK to allowlist & Allowlisted Domains pop-up** — scroll through **Most blocked** with Up/Down and press **OK** to allowlist a domain (`@@||domain^`) if a stream CDN gets blocked; open **Allowlisted Domains** (right after **Update check**) to view and delete allowlisted domains in a pop-up
 - Start on boot
 - DNS queries, blocked count, blocked share, and most blocked domains (last 24 hours)
 - Optional update check for AdGuard Home with a TV toast notice
@@ -21,7 +21,7 @@ Block ads, trackers, and optional adult domains on a rooted LG webOS TV, powered
 
 ## Install
 
-Download `org.tvshield.webos_0.3.1_all.ipk` from [Releases](https://github.com/Valnjes/TV-Shield-WebOS-AdGuardHome/releases), install it via Homebrew Channel or `ares-install`, then open **TV Shield** and turn protection on.
+Download `org.tvshield.webos_0.3.2_all.ipk` from [Releases](https://github.com/Valnjes/TV-Shield-WebOS-AdGuardHome/releases), install it via Homebrew Channel or `ares-install`, then open **TV Shield** and turn protection on.
 
 ## How it works
 
@@ -58,6 +58,9 @@ sh build.sh v1.0.3
 ```
 
 ## Changelog
+
+### 0.3.2
+- **Allowlisted Domains button & pop-up:** Added an **Allowlisted Domains (N)** button right after **Update check** that opens a scrollable modal—press **OK** on any domain to delete it and block it again (**Back** closes the modal). Removed the inline chip bar so the main screen stays clean.
 
 ### 0.3.1
 - **Fixed reopening from background:** Set `"handlesRelaunch": false` in `appinfo.json` and added a `webOSRelaunch` handler calling `activate()` and refreshing stats so reopening TV Shield from the launcher brings it straight back to the foreground without closing it first.
