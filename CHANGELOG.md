@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.6
+
+### Fixed
+- Labels
+
 ## 0.5.5
 
 ### Fixes
