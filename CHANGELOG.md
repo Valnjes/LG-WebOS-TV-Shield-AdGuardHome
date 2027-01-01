@@ -2,39 +2,30 @@
 
 ## 0.5.6
 
-### Fixed
-- Labels
+### Changed
+- Recent DNS result text is **ok**, **ok · no upstream record**, or **blocked · filter**.
+- Query rows show a local `HH:MM:SS` prefix when the AdGuard Home query log includes a time.
 
 ## 0.5.5
 
-### Fixes
-- After you press OK to expand a section:
-Focus stays on that header (white focus ring)
-Open sections also get a slightly stronger green-tinted background so the active one is easy to see
+### Fixed
+- Expanding **Most blocked** or **Recent DNS queries** keeps focus on that header, with a stronger open+focus style so the cursor stays visible.
 
 ## 0.5.4
 
-### Changes
-
-- Hide example.com / localhost from Recent DNS
-Only mark true filter hits as blocked (NotFiltered* → ok / “not found”)
-If nothing real is left → “No recent DNS queries yet.”
-Startup check uses the API instead of nslookup, so it won’t keep polluting the log
+### Fixed
+- Recent DNS no longer lists health-check `example.com` lookups or marks `NotFiltered*` answers as blocked.
+- Startup waits on the AdGuard Home HTTP API instead of `nslookup example.com` (that lookup was filling the query log).
 
 ## 0.5.3
 
 ### Fixed
-- Recent DNS queries rows are real focusable buttons now. With that section open:
-Down on the header → first query row
-Up/Down moves through the list
-Up from the first row → back to the header
+- With **Recent DNS queries** open, Up/Down highlights each row (they are focusable buttons).
 
 ## 0.5.2
 
-### Changed
-- The TV font couldn’t draw ▸ / ▾ (that’s why you saw □). They’re now plain ASCII:
-Collapsed: >
-Expanded: v
+### Fixed
+- Section open/close markers are ASCII `>` and `v`. The previous Unicode arrows rendered as missing glyphs on webOS.
 
 ## 0.5.1
 
@@ -120,9 +111,8 @@ Expanded: v
 
 ## 0.3.9
 
-
 ### Added
-- Displayed the **TV Shield** app version and running **AdGuard Home** engine version right beside the title in the header (`v0.3.9 · AdGuard Home v...`).
+- Displayed the **TV Shield** app version and running **AdGuard Home** engine version right beside the title in the header.
 
 ## 0.3.8
 
@@ -160,33 +150,27 @@ Expanded: v
 ## 0.3.2
 
 ### Added
-- **Allowlisted Domains button & pop-up:** Added an **Allowlisted Domains (N)** button right after **Update check** that opens a D-pad-friendly modal listing every allowlisted domain so you can press **OK** to delete it and block it again (pressing **Back** closes the modal). Removed the inline chip strip to keep the main screen clean.
+- **Allowlisted Domains** button and pop-up. **OK** deletes a domain and blocks it again. **Back** closes the modal.
 
 ### Fixed
-- **4K/1080p single-row toolbar:** Locked controls to a single row (`flex-wrap: nowrap` with compact labels `Protection: ON/OFF`, `Pause 5m`, `Family`, `Boot`, `Updates`, `Allowlisted Domains (N)`) so the new button never wraps underneath.
-- **Most blocked Up/Down scrolling:** Added explicit viewport/modal scroll handling (`ensureVisible()`), `window.scrollTo(0, 0)` when returning to the toolbar, capture-phase arrow key handling with `e.key` fallback, and skipped rebuilding list DOM during 10-second polls when data hasn't changed.
+- Toolbar stays on one row on 1080p and 4K.
+- Up/Down scrolling in **Most blocked** no longer loses the list during polls.
 
 ## 0.3.1
 
 ### Fixed
-- **Reopening from background:** Set `"handlesRelaunch": false` in `appinfo.json` (previously `true` without an `activate()` handler caused webOS to withhold bringing the app window to the foreground) and added a `webOSRelaunch` listener that calls `webOSSystem.activate()` / `PalmSystem.activate()`, refreshes stats, and resumes polling.
+- Reopening from the background brings the app forward (`handlesRelaunch: false` plus an activate handler).
 
 ## 0.3.0
 
 ### Added
-- **Family filter toggle:** Switch encrypted upstream DNS directly from the TV between **Quad9** (`dns10.quad9.net`) and **AdGuard Family Protection** (`family.adguard-dns.com`) to block adult domains alongside ads and trackers.
-- **Instant 5-minute Pause / Resume:** Uses AdGuard Home's `/control/protection` API (`duration: 300000`) to pause filtering immediately without killing the process or unmounting `resolv.conf`.
-- **OK-to-allowlist:** Entries in **Most blocked** are now focusable buttons—press **OK** to add `@@||domain^` persistently in `/media/developer/tvshield/allowlist.txt` and sync via `/control/filtering/set_rules`. Allowlisted domains appear in a chip bar where pressing **OK** removes them.
-- **4 MB in-memory DNS cache** (`cache_size: 4194304`) in default `agh.yaml` for snappier lookups.
-- **`ctl.sh uninstall` helper** to stop protection, remove the boot script, clean watcher/updater PIDs, and remove temporary runtime files cleanly.
+- Family filter toggle between Quad9 and AdGuard Family Protection.
+- Instant 5-minute pause / resume.
+- OK to allowlist from **Most blocked**.
+- 4 MB in-memory DNS cache and `ctl.sh uninstall`.
 
 ### Fixed
-- **Real DNS fallback:** Reads existing `nameserver` entries from `/var/lib/misc/resolv.conf` before bind-mounting instead of assuming `127.0.0.1` always runs a local resolver.
-- **Safer unmount & log check:** Falls back to `umount -l` on busy mounts and checks `[ -f "$D/agh.log" ]` before checking file size in `watch`.
-- **Proper background pause:** Stops the 10-second `setInterval` status poll on `visibilitychange` when the app is hidden and refreshes immediately on return.
-- **Action locking:** Guards all toolbar controls (**Protection**, **Pause**, **Family**, **Start on boot**, **Update check**) with `busy` so rapid remote presses cannot race.
-- **Repository cleanup:** Removed the accidentally committed `_.git/` directory and leftover unused Tailscale fork files (`app/js/*`, `app/css/*`, `service/*`, unused screenshots) so both the repo and `.ipk` are clean and minimal.
-- **Corrected repository URLs** in `README.md`, `org.tvshield.webos.yml`, and `org.tvshield.webos.manifest.json`.
+- Real DNS fallback, safer unmount, background polling pause, and action locking.
 
 ### Bundled binary
 - AdGuard Home `v1.0.3` (`linux_arm64` and `linux_armv7`, unmodified, GPL-3.0).
