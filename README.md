@@ -10,12 +10,14 @@ Unofficial; not affiliated with or endorsed by AdGuard.
 
 - Turn protection on and off with the remote
 - **Streaming mode** — temporary 30-minute relaxed filtering (CDN allowlist + protection pause); turning it **off** always removes those CDN domains and fully resumes protection
-- **DNS upstream** (one control) — cycles **Quad9** · **Cloudflare** · **AdGuard** · **AdGuard Family**
-- **OK to allowlist** — scroll **Most blocked** (top 10) with Up/Down; **OK** opens a confirmation, then adds `@@||domain^`
-- **Allowlisted Domains** pop-up — view and delete allowlisted domains (**Back** closes dialogs)
-- **Recent DNS queries** — latest allowed/blocked activity on this TV
-- **Health check** — daemon, DNS mount, and API status in one tap
-- Start on boot, with last-start detail on screen
+- **DNS upstream** (one control) — cycles **Quad9** (blue) · **Cloudflare** (orange `#fd4601`) · **AdGuard** (yellow `#ffe135`) · **AdGuard Family** (green)
+- **OK to allowlist** — open **Most blocked**, scroll with Up/Down; **OK** confirms, then adds `@@||domain^`
+- **Allowlisted Domains** pop-up — view and delete allowlisted domains (**Back** closes dialogs, not the app)
+- **Recent DNS queries** — collapsible list (`ok`, `ok · no upstream record`, `blocked · filter`), with a time when AdGuard Home sends one
+- **Health check** — daemon, DNS mount, and API status shown as a **3-second** status toast
+- **Streaming** button stays `Streaming: ON` / `Streaming: off` (no resize); live MM:SS countdown is on the status badge only
+- **BACK** closes dialogs. It exits the app only from the main screen. Expanded section headers stay highlighted.
+- Start on boot
 - DNS queries, blocked count, blocked share (last 24 hours)
 - Optional update check for AdGuard Home with a TV toast notice
 - App version and running AdGuard Home version beside the title
@@ -35,11 +37,20 @@ Unofficial; not affiliated with or endorsed by AdGuard.
 
 ## Install
 
-Download `org.tvshield.webos_0.5.1_all.ipk` from [Releases](https://github.com/Valnjes/LG-WebOS-TV-Shield-AdGuardHome/releases), install it via Homebrew Channel or `ares-install`, then open **TV Shield** and turn protection on.
+Download `org.tvshield.webos_0.5.6_all.ipk` from [Releases](https://github.com/Valnjes/LG-WebOS-TV-Shield-AdGuardHome/releases/tag/0.5.6), install it via Homebrew Channel or `ares-install`, then open **TV Shield** and turn protection on.
+
+Direct IPK: https://github.com/Valnjes/LG-WebOS-TV-Shield-AdGuardHome/releases/download/0.5.6/org.tvshield.webos_0.5.6_all.ipk
 
 ## How it works
 
-AdGuard Home listens on `127.0.0.2` (HTTP API on `127.0.0.1:3053`) with a 4 MB in-memory DNS cache and `file_enabled: false` to protect TV flash storage. Before bind-mounting `/var/lib/misc/resolv.conf`, TV Shield saves the TV's existing nameservers as a real fallback. Lookups go encrypted over DoH to [Quad9](https://quad9.net) (or [AdGuard Family Protection](https://adguard-dns.io) when **Family** is toggled on).
+AdGuard Home listens on `127.0.0.2` (HTTP API on `127.0.0.1:3053`) with a 4 MB in-memory DNS cache and query logs kept in RAM (`file_enabled: false`) to protect TV flash storage. Before bind-mounting `/var/lib/misc/resolv.conf`, TV Shield saves the TV's existing nameservers as a real fallback. Lookups go encrypted over DoH. The **DNS** button picks one upstream:
+
+| Profile | DoH | Typical blocking |
+|---------|-----|------------------|
+| Quad9 | `https://dns10.quad9.net/dns-query` | Malware / some ads |
+| Cloudflare | `https://cloudflare-dns.com/dns-query` | Privacy DoH |
+| AdGuard | `https://dns.adguard-dns.com/dns-query` | Ads + trackers |
+| AdGuard Family | `https://family.adguard-dns.com/dns-query` | Ads + trackers + adult |
 
 ## Limitations
 
@@ -74,29 +85,21 @@ sh build.sh v1.0.3
 ## Changelog
 
 ### 0.5.6
-Labels fixed
+- Recent DNS labels: **ok · no upstream record** (was "not found"), **blocked · filter**, plain **ok**
+- Show `HH:MM:SS` on a query row when AdGuard Home includes a timestamp
 
 ### 0.5.5
-- After you press OK to expand a section:
-Focus stays on that header (white focus ring)
-Open sections also get a slightly stronger green-tinted background so the active one is easy to see
+- Section headers stay focused and highlighted after **OK** expands them
 
 ### 0.5.4
-- Hide example.com / localhost from Recent DNS
-Only mark true filter hits as blocked (NotFiltered* → ok / “not found”)
-If nothing real is left → “No recent DNS queries yet.”
-Startup check uses the API instead of nslookup, so it won’t keep polluting the log
+- Hide health-check noise (`example.com`) from Recent DNS; do not label `NotFiltered*` as blocked
+- Startup readiness uses the AdGuard Home API instead of `nslookup example.com`
 
 ### 0.5.3
-- Recent DNS queries rows are real focusable buttons now. With that section open:
-Down on the header → first query row
-Up/Down moves through the list
-Up from the first row → back to the header
+- Recent DNS rows are focusable; Up/Down walks them when the section is open
 
 ### 0.5.2
-- The TV font couldn’t draw ▸ / ▾ (that’s why you saw □). They’re now plain ASCII:
-Collapsed: >
-Expanded: v
+- Section chevrons use ASCII `>` / `v` (webOS fonts do not draw the old Unicode arrows)
 
 ### 0.5.1
 - Most blocked & Recent queries are collapsible sections; Up/Down moves between them; OK expands/collapses
@@ -143,7 +146,6 @@ Expanded: v
 - Safer AdGuard Home start if a previous process was half-dead
 - `app/js/app.js` stubbed (UI lives in `index.html`)
 
-
 ### 0.3.9
 - Shows the TV Shield app version and running AdGuard Home engine version right beside the **TV Shield** title.
 
@@ -167,7 +169,7 @@ Expanded: v
 - Minor UI and remote-navigation polish.
 
 ### 0.3.2
-- **Allowlisted Domains button & pop-up:** Added an **Allowlisted Domains (N)** button right after **Updates** that opens a scrollable modal—press **OK** on any domain to delete it and block it again (**Back** closes the modal). Removed the inline chip bar so the main screen stays clean.
+- **Allowlisted Domains button & pop-up:** Added an **Allowlisted Domains (N)** button right after **Updates** that opens a scrollable modal. Press **OK** on any domain to delete it and block it again (**Back** closes the modal). Removed the inline chip bar so the main screen stays clean.
 - **Fixed 4K/1080p toolbar wrapping:** Locked all 6 buttons onto a single row with compact labels so `Allowlisted Domains (N)` never wraps underneath.
 - **Fixed Up/Down scrolling in Most blocked:** Added explicit scroll positioning, capture-phase arrow handling, and skipped rebuilding unchanged lists during 10-second polls.
 
@@ -197,4 +199,6 @@ GPL-3.0 — see [LICENSE](LICENSE). The release `.ipk` includes unmodified AdGua
 
 ## Credits
 
-Built with help from Gemini (Google).
+- **Valnjes** — author
+- **Grok (xAI)** — contributor (DNS profiles, streaming mode, remote navigation, query log, stability, and release docs through 0.5.6)
+- **Gemini (Google)** — earlier UI help
