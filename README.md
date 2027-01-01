@@ -9,10 +9,11 @@ Block ads, trackers, and optional adult domains on a rooted LG webOS TV, powered
 - Turn protection on and off with the remote
 - **Instant 5-minute Pause / Resume** via AdGuard Home's local API (keeps the DNS mount intact)
 - **Family filter toggle** — switches upstream DNS between **Quad9** (malware + ads) and **AdGuard Family Protection** (ads + trackers + adult domains)
-- **OK to allowlist & Allowlisted Domains pop-up** — scroll through **Most blocked** with Up/Down and press **OK** to allowlist a domain (`@@||domain^`) if a stream CDN gets blocked; open **Allowlisted Domains** (right after **Update check**) to view and delete allowlisted domains in a pop-up
+- **OK to allowlist & Allowlisted Domains pop-up** — scroll through **Most blocked** with Up/Down and press **OK** to allowlist a domain (`@@||domain^`) if a stream CDN gets blocked; open **Allowlisted Domains** (right after **Updates**) to view and delete allowlisted domains in a pop-up
 - Start on boot
 - DNS queries, blocked count, blocked share, and most blocked domains (last 24 hours)
 - Optional update check for AdGuard Home with a TV toast notice
+- Shows the **TV Shield** app version and running **AdGuard Home** engine version right beside the title
 - Protects this TV only
 
 ## Requirements
@@ -116,3 +117,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full release history.
 ## License
 
 GPL-3.0 — see [LICENSE](LICENSE). The release `.ipk` includes unmodified AdGuard Home binaries (GPL-3.0); source: https://github.com/AdguardTeam/AdGuardHome.
+
+## Credits
+
+Built with help from Gemini (Google).
