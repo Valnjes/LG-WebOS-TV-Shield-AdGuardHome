@@ -71,6 +71,9 @@ sh build.sh v1.0.3
 
 ## Changelog
 
+### 0.5.6
+Labels fixed
+
 ### 0.5.5
 - After you press OK to expand a section:
 Focus stays on that header (white focus ring)
