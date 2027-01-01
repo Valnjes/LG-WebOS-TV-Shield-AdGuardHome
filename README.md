@@ -28,7 +28,7 @@ Block ads, trackers, and optional adult domains on a rooted LG webOS TV, powered
 
 ## Install
 
-Download `org.tvshield.webos_0.3.8_all.ipk` from [Releases](https://github.com/Valnjes/LG-WebOS-TV-Shield-AdGuardHome/releases), install it via Homebrew Channel or `ares-install`, then open **TV Shield** and turn protection on.
+Download `org.tvshield.webos_0.3.9_all.ipk` from [Releases](https://github.com/Valnjes/LG-WebOS-TV-Shield-AdGuardHome/releases), install it via Homebrew Channel or `ares-install`, then open **TV Shield** and turn protection on.
 
 ## How it works
 
@@ -65,6 +65,9 @@ sh build.sh v1.0.3
 ```
 
 ## Changelog
+
+### 0.3.9
+- Shows the TV Shield app version and running AdGuard Home engine version right beside the **TV Shield** title.
 
 ### 0.3.8
 - Switched button focus highlighting to a crisp white border (`border-color: #fff`) matching NetBird for webOS, and replaced the remaining blue accents with shield green.

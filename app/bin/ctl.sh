@@ -358,7 +358,28 @@ case "$1" in
     ;;
   status)
     updater
-    printf 'STATE=%s\n' "$(get_state)"
+    ST_JSON=""
+    if running && mounted; then
+      ST_JSON=$(curl -fsS -m 3 "$API/control/status" 2>/dev/null || true)
+      if printf '%s' "$ST_JSON" | grep -q '"protection_enabled":false'; then
+        CUR_STATE="PAUSED"
+      else
+        CUR_STATE="ON"
+      fi
+    else
+      CUR_STATE="OFF"
+    fi
+    printf 'STATE=%s\n' "$CUR_STATE"
+    APP_VER=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$APP/../appinfo.json" 2>/dev/null | head -n 1)
+    printf 'APP_VER=%s\n' "$APP_VER"
+    AGH_VER=""
+    if [ -n "$ST_JSON" ]; then
+      AGH_VER=$(printf '%s' "$ST_JSON" | sed -n 's/.*"version": *"v\{0,1\}\([0-9A-Za-z._-]*\)".*/\1/p' | head -n 1)
+    fi
+    if [ -z "$AGH_VER" ]; then
+      AGH_VER=$("$BIN" --version 2>/dev/null | sed -n 's/.*version v\{0,1\}\([0-9][0-9A-Za-z._-]*\).*/\1/p' | head -n 1)
+    fi
+    printf 'AGH_VER=%s\n' "$AGH_VER"
     if [ -x "$BOOT" ]; then printf 'BOOT=ON\n'; else printf 'BOOT=OFF\n'; fi
     if [ -f "$D/updates" ]; then printf 'UPD=ON\n'; else printf 'UPD=OFF\n'; fi
     if [ -f "$D/family" ]; then printf 'FAMILY=ON\n'; else printf 'FAMILY=OFF\n'; fi

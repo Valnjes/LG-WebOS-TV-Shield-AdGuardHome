@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.9
+
+### Added
+- Displayed the **TV Shield** app version and running **AdGuard Home** engine version right beside the title in the header (`v0.3.9 · AdGuard Home v...`).
+
 ## 0.3.8
 
 ### Changed

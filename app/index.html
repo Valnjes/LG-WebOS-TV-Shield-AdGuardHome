@@ -24,6 +24,14 @@
     .brand > * + * { margin-left: 1vw; }
     .brand img { width: 3.4vw; height: 3.4vw; border-radius: .6vw; }
     .brand h1 { font-size: 2.2vw; margin: 0; font-weight: 700; }
+    .versions {
+      font-size: 1.05vw;
+      font-weight: 500;
+      color: #8b97a8;
+      align-self: flex-end;
+      padding-bottom: .3vw;
+      white-space: nowrap;
+    }
     .badge {
       padding: .38vw 1vw;
       border-radius: 999px;
@@ -206,6 +214,7 @@
     <div class="brand">
       <img src="largeIcon.png" alt="" />
       <h1>TV Shield</h1>
+      <span id="versions" class="versions">v0.3.9</span>
     </div>
     <span id="state-badge" class="badge">Checking…</span>
   </header>
@@ -259,7 +268,7 @@
       'use strict';
 
       var CTL = 'sh /media/developer/apps/usr/palm/applications/org.tvshield.webos/bin/ctl.sh ';
-      var state = { mode: 'OFF', boot: false, upd: false, family: false, rules: [], top: [] };
+      var state = { mode: 'OFF', boot: false, upd: false, family: false, appVer: '0.3.9', aghVer: '', rules: [], top: [] };
       var lastTopSig = '';
       var lastRulesSig = '';
       var busy = false;
@@ -288,6 +297,7 @@
       var btnAllowClose = $('btn-allow-close');
       var eggOverlay = $('egg-overlay');
       var badge = $('state-badge');
+      var versionsEl = $('versions');
       var msg = $('msg');
 
       function setMsg(text, isBusy) {
@@ -387,6 +397,12 @@
         btnUpd.textContent = 'Updates: ' + (state.upd ? 'on' : 'off');
         btnUpd.className = state.upd ? 'on' : '';
         btnAllowModal.textContent = 'Allowlisted Domains (' + state.rules.length + ')';
+        if (versionsEl) {
+          var vp = [];
+          if (state.appVer) { vp.push('v' + state.appVer); }
+          if (state.aghVer) { vp.push('AdGuard Home v' + state.aghVer); }
+          versionsEl.textContent = vp.join(' \u00b7 ');
+        }
       }
 
       function renderAllowModalList(force) {
@@ -617,6 +633,10 @@
               state.boot = line.slice(5) === 'ON';
             } else if (line.indexOf('UPD=') === 0) {
               state.upd = line.slice(4) === 'ON';
+            } else if (line.indexOf('APP_VER=') === 0) {
+              if (line.slice(8)) { state.appVer = line.slice(8); }
+            } else if (line.indexOf('AGH_VER=') === 0) {
+              state.aghVer = line.slice(8);
             } else if (line.indexOf('FAMILY=') === 0) {
               state.family = line.slice(7) === 'ON';
             } else if (line.indexOf('RULES=') === 0) {
