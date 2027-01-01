@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.3.6
+
+### Changed
+- Added **Tested on** compatibility table (LG B4 / webOS 26 and LG SM8600 / webOS 4.10.0) to `README.md`.
+- Updated main app screenshot in `README.md` and release notes.
+
+## 0.3.5
+
+### Fixed
+- **webOS 4.x installation (`-5: Failed to extract package`):** Repacked `.ipk` tarballs and `ar` container with valid non-epoch timestamps and standard gzip headers so older `pkgVerifier`/`tar` on webOS 4.10.0 extracts cleanly.
+- **webOS 4.x layout compatibility:** Replaced CSS flexbox `gap` with sibling margins so spacing renders properly on older Chromium engines (e.g. webOS 4.10.0 / SM8600).
+
+## 0.3.4
+
+### Fixed
+- Fixed an overlay visibility issue on initial launch that could block remote input until the app was exited.
+
+## 0.3.3
+
+### Changed
+- Minor UI and remote-navigation polish.
+
 ## 0.3.2
 
 ### Added

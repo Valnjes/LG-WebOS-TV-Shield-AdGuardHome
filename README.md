@@ -19,9 +19,16 @@ Block ads, trackers, and optional adult domains on a rooted LG webOS TV, powered
 
 - Rooted LG webOS TV with Homebrew Channel
 
+## Tested on
+
+| TV | Model | webOS | Notes |
+|----|--------|--------|--------|
+| LG B4 | OLED65B49LA | webOS 26 (11.2.0), FW 43.22.72 | Author |
+| LG SM8600 | 49SM8600PLA | webOS 4.10.0, FW 05.50.00 | Author |
+
 ## Install
 
-Download `org.tvshield.webos_0.3.2_all.ipk` from [Releases](https://github.com/Valnjes/TV-Shield-WebOS-AdGuardHome/releases), install it via Homebrew Channel or `ares-install`, then open **TV Shield** and turn protection on.
+Download `org.tvshield.webos_0.3.6_all.ipk` from [Releases](https://github.com/Valnjes/TV-Shield-WebOS-AdGuardHome/releases), install it via Homebrew Channel or `ares-install`, then open **TV Shield** and turn protection on.
 
 ## How it works
 
@@ -58,6 +65,19 @@ sh build.sh v1.0.3
 ```
 
 ## Changelog
+
+### 0.3.6
+- Added **Tested on** compatibility table (LG B4 / webOS 26 and LG SM8600 / webOS 4.10.0) and refreshed the app screenshot.
+
+### 0.3.5
+- **webOS 4.x installation fix (`-5: Failed to extract package`):** Repacked `.ipk` with valid non-epoch timestamps and standard gzip headers for older webOS `pkgVerifier`/`tar` (e.g. webOS 4.10.0 / SM8600).
+- **webOS 4.x layout fix:** Replaced CSS flexbox `gap` with sibling margins for older Chromium compatibility.
+
+### 0.3.4
+- Fixed an overlay visibility issue on initial launch that could block remote input until the app was exited.
+
+### 0.3.3
+- Minor UI and remote-navigation polish.
 
 ### 0.3.2
 - **Allowlisted Domains button & pop-up:** Added an **Allowlisted Domains (N)** button right after **Updates** that opens a scrollable modal—press **OK** on any domain to delete it and block it again (**Back** closes the modal). Removed the inline chip bar so the main screen stays clean.
