@@ -7,13 +7,17 @@ Block ads, trackers, and optional adult domains on a rooted LG webOS TV, powered
 ## Features
 
 - Turn protection on and off with the remote
-- **Instant 5-minute Pause / Resume** via AdGuard Home's local API (keeps the DNS mount intact)
-- **Family filter toggle** — switches upstream DNS between **Quad9** (malware + ads) and **AdGuard Family Protection** (ads + trackers + adult domains)
-- **OK to allowlist & Allowlisted Domains pop-up** — scroll through **Most blocked** with Up/Down and press **OK** to allowlist a domain (`@@||domain^`) if a stream CDN gets blocked; open **Allowlisted Domains** (right after **Updates**) to view and delete allowlisted domains in a pop-up
-- Start on boot
-- DNS queries, blocked count, blocked share, and most blocked domains (last 24 hours)
+- **Streaming mode** — temporary 30-minute relaxed filtering (CDN allowlist + protection pause); turning it **off** always removes those CDN domains and fully resumes protection
+- **DNS upstream** (one control) — cycles **Quad9** · **Cloudflare** · **AdGuard** · **AdGuard Family**
+- **OK to allowlist** — scroll **Most blocked** (top 10) with Up/Down; **OK** opens a confirmation, then adds `@@||domain^`
+- **Allowlisted Domains** pop-up — view and delete allowlisted domains (**Back** closes dialogs)
+- **Recent DNS queries** — latest allowed/blocked activity on this TV
+- **Health check** — daemon, DNS mount, and API status in one tap
+- Start on boot, with last-start detail on screen
+- DNS queries, blocked count, blocked share (last 24 hours)
 - Optional update check for AdGuard Home with a TV toast notice
-- Shows the **TV Shield** app version and running **AdGuard Home** engine version right beside the title
+- App version and running AdGuard Home version beside the title
+- Flash-friendly setup: in-memory DNS cache, query log not written to disk
 - Protects this TV only
 
 ## Requirements
@@ -29,7 +33,7 @@ Block ads, trackers, and optional adult domains on a rooted LG webOS TV, powered
 
 ## Install
 
-Download `org.tvshield.webos_0.3.9_all.ipk` from [Releases](https://github.com/Valnjes/LG-WebOS-TV-Shield-AdGuardHome/releases), install it via Homebrew Channel or `ares-install`, then open **TV Shield** and turn protection on.
+Download `org.tvshield.webos_0.5.1_all.ipk` from [Releases](https://github.com/Valnjes/LG-WebOS-TV-Shield-AdGuardHome/releases), install it via Homebrew Channel or `ares-install`, then open **TV Shield** and turn protection on.
 
 ## How it works
 
@@ -66,6 +70,74 @@ sh build.sh v1.0.3
 ```
 
 ## Changelog
+
+### 0.5.5
+- After you press OK to expand a section:
+Focus stays on that header (white focus ring)
+Open sections also get a slightly stronger green-tinted background so the active one is easy to see
+
+### 0.5.4
+- Hide example.com / localhost from Recent DNS
+Only mark true filter hits as blocked (NotFiltered* → ok / “not found”)
+If nothing real is left → “No recent DNS queries yet.”
+Startup check uses the API instead of nslookup, so it won’t keep polluting the log
+
+### 0.5.3
+- Recent DNS queries rows are real focusable buttons now. With that section open:
+Down on the header → first query row
+Up/Down moves through the list
+Up from the first row → back to the header
+
+### 0.5.2
+- The TV font couldn’t draw ▸ / ▾ (that’s why you saw □). They’re now plain ASCII:
+Collapsed: >
+Expanded: v
+
+### 0.5.1
+- Most blocked & Recent queries are collapsible sections; Up/Down moves between them; OK expands/collapses
+
+### 0.5.0
+- Status/health messages show for 3 seconds then clear (no permanent expanding detail line)
+
+### 0.4.9
+- Streaming button stays **Streaming: ON** (countdown only on the status badge) so focus does not jump
+
+### 0.4.8
+- Performance: stop hung service bridges, prevent overlapping status polls, throttle query log, run streaming countdown only when active
+
+### 0.4.7
+- Modal focus/remote fix: allowlist confirm and Allowlisted Domains navigate with the remote; BACK closes dialogs, only exits app on the main screen
+
+### 0.4.6
+- DNS colors: Cloudflare = NetBird orange `#fd4601`, AdGuard = `#ffe135`
+- Streaming shows a live MM:SS countdown on the badge and button
+
+### 0.4.5
+- DNS button colors by profile: Quad9 blue, Cloudflare orange, AdGuard yellow, AdGuard Family green
+
+### 0.4.4
+- Streaming ON uses orange (NetBird-style) highlight
+
+### 0.4.3
+- Removed the **Pause** button; **Streaming** is the only temporary relax mode
+- Ending streaming (or any resume) always strips the streaming CDN allowlist
+
+### 0.4.2
+- Single **DNS** control with four profiles: Quad9, Cloudflare, AdGuard, AdGuard Family (removed separate Family button)
+
+### 0.4.1
+- Fixed **Pause** (broken JSON body sent to AdGuard Home protection API)
+- **Streaming mode off** now removes only the CDN domains it added, then resumes protection
+
+### 0.4.0
+- Richer most-blocked list (top 10) with confirmation before allowlisting
+- Pause durations (5m / 15m / 60m / until resume) with live countdown
+- Streaming mode; DNS upstream picker (Quad9 · Cloudflare · Family)
+- Recent query log, health check, boot/status detail, flash-safety note
+- BACK closes confirmation dialog; toolbar includes new controls
+- Safer AdGuard Home start if a previous process was half-dead
+- `app/js/app.js` stubbed (UI lives in `index.html`)
+
 
 ### 0.3.9
 - Shows the TV Shield app version and running AdGuard Home engine version right beside the **TV Shield** title.

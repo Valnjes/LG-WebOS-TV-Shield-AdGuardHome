@@ -1,6 +1,6 @@
 {
   "id": "org.tvshield.webos",
-  "version": "0.3.9",
+  "version": "0.5.6",
   "vendor": "Unofficial",
   "type": "web",
   "main": "index.html",
@@ -9,6 +9,6 @@
   "largeIcon": "largeIcon.png",
   "bgColor": "#161a20",
   "resolution": "1920x1080",
-  "disableBackHistoryAPI": false,
+  "disableBackHistoryAPI": true,
   "handlesRelaunch": false
 }

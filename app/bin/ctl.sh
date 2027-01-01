@@ -25,6 +25,25 @@ esac
 BIN="$APP/agh-$A"
 mkdir -p "$D"
 
+# Remove domains previously added by streaming mode
+clear_streaming_allowlist() {
+  STREAM_MARK="$D/streaming_domains.txt"
+  if [ -f "$STREAM_MARK" ] && [ -f "$ALLOW" ]; then
+    TMP_ALLOW=$(mktemp)
+    while IFS= read -r line || [ -n "$line" ]; do
+      line=$(printf '%s' "$line" | tr -d '\r')
+      [ -z "$line" ] && continue
+      if grep -qx "$line" "$STREAM_MARK" 2>/dev/null; then
+        continue
+      fi
+      printf '%s\n' "$line" >> "$TMP_ALLOW"
+    done < "$ALLOW"
+    mv "$TMP_ALLOW" "$ALLOW"
+  fi
+  rm -f "$STREAM_MARK" "$D/streaming"
+  sync_rules
+}
+
 running() { pidof "agh-$A" >/dev/null 2>&1; }
 mounted() { grep -q " $R " /proc/mounts 2>/dev/null || grep -q "resolv.conf " /proc/mounts 2>/dev/null; }
 
@@ -36,12 +55,43 @@ valid_domain() {
   esac
 }
 
-upstream_json() {
-  if [ -f "$D/family" ]; then
-    printf '{"upstream_dns":["https://family.adguard-dns.com/dns-query"],"bootstrap_dns":["94.140.14.15","94.140.15.16"],"fallback_dns":["94.140.15.16"]}'
+dns_profile() {
+  if [ -f "$D/dns_profile" ]; then
+    head -n 1 "$D/dns_profile" | tr -d '\r\n '
+  elif [ -f "$D/family" ]; then
+    echo family
+  elif [ -f "$D/upstream" ]; then
+    U=$(head -n 1 "$D/upstream" | tr -d '\r\n ')
+    case "$U" in
+      *cloudflare*) echo cloudflare ;;
+      *family.adguard*) echo family ;;
+      *adguard*) echo adguard ;;
+      *) echo custom ;;
+    esac
   else
-    printf '{"upstream_dns":["https://dns10.quad9.net/dns-query"],"bootstrap_dns":["9.9.9.10"],"fallback_dns":["9.9.9.10"]}'
+    echo quad9
   fi
+}
+
+upstream_json() {
+  case "$(dns_profile)" in
+    family)
+      printf '{"upstream_dns":["https://family.adguard-dns.com/dns-query"],"bootstrap_dns":["94.140.14.15","94.140.15.16"],"fallback_dns":["94.140.15.16"]}'
+      ;;
+    adguard)
+      printf '{"upstream_dns":["https://dns.adguard-dns.com/dns-query"],"bootstrap_dns":["94.140.14.14","94.140.15.15"],"fallback_dns":["94.140.15.15"]}'
+      ;;
+    cloudflare)
+      printf '{"upstream_dns":["https://cloudflare-dns.com/dns-query"],"bootstrap_dns":["1.1.1.1","1.0.0.1"],"fallback_dns":["1.1.1.1"]}'
+      ;;
+    custom)
+      U=$(head -n 1 "$D/upstream" | tr -d '\r\n ')
+      printf '{"upstream_dns":["%s"],"bootstrap_dns":["9.9.9.10","1.1.1.1"],"fallback_dns":["9.9.9.10"]}' "$U"
+      ;;
+    *)
+      printf '{"upstream_dns":["https://dns10.quad9.net/dns-query"],"bootstrap_dns":["9.9.9.10","149.112.112.10"],"fallback_dns":["9.9.9.10"]}'
+      ;;
+  esac
 }
 
 write_default_config() {
@@ -128,11 +178,20 @@ write_resolv_conf() {
 
 up() {
   write_default_config
+  # avoid bind races: clear stale daemon if pidfile/process is half-dead
+  if running; then
+    if ! curl -fsS -m 2 "$API/control/status" >/dev/null 2>&1; then
+      for p in $(pidof "agh-$A" 2>/dev/null); do kill "$p" 2>/dev/null; done
+      sleep 1
+      for p in $(pidof "agh-$A" 2>/dev/null); do kill -9 "$p" 2>/dev/null; done
+      sleep 1
+    fi
+  fi
   if ! running; then
     nohup "$BIN" -c "$D/agh.yaml" -w "$D" --no-check-update >"$D/agh.log" 2>&1 &
   fi
   i=0
-  until nslookup example.com 127.0.0.2 >/dev/null 2>&1; do
+  until curl -fsS -m 2 "$API/control/status" >/dev/null 2>&1; do
     i=$((i + 1))
     [ "$i" -ge 30 ] && return 1
     sleep 2
@@ -224,7 +283,7 @@ case "$1" in
     if up; then
       watcher
       updater
-      echo "Protection is on"
+      echo "Protection is on"; echo "$(date +%Y-%m-%dT%H:%M:%S) started ok" >> "$D/boot.log"; tail -n 20 "$D/boot.log" > "$D/boot.log.tmp" 2>/dev/null; mv "$D/boot.log.tmp" "$D/boot.log" 2>/dev/null || true
     else
       down
       rm -f "$D/enabled"
@@ -239,11 +298,28 @@ case "$1" in
     echo "Protection is off"
     ;;
   pause)
+    # $2 = minutes (5,15,60) or 0 = until manual resume (24h max for AGH)
+    MINS=${2:-5}
+    case "$MINS" in
+      5|15|60|0) ;;
+      *) MINS=5 ;;
+    esac
+    if [ "$MINS" = "0" ]; then
+      MS=86400000
+      LABEL="until you resume"
+    else
+      MS=$((MINS * 60000))
+      LABEL="$MINS minutes"
+    fi
     if running && mounted; then
+      BODY=$(printf '{"enabled":false,"duration":%s}' "$MS")
       if curl -fsS -m 5 -X POST "$API/control/protection" \
         -H "Content-Type: application/json" \
-        -d '{"enabled":false,"duration":300000}' >/dev/null 2>&1; then
-        echo "Protection paused for 5 minutes"
+        -d "$BODY" >/dev/null 2>&1; then
+        END=$(( $(date +%s) + (MS/1000) ))
+        echo "$END" > "$D/pause_until"
+        echo "$MINS" > "$D/pause_mins"
+        echo "Protection paused for $LABEL"
       else
         echo "Could not pause protection"
       fi
@@ -256,6 +332,8 @@ case "$1" in
       if curl -fsS -m 5 -X POST "$API/control/protection" \
         -H "Content-Type: application/json" \
         -d '{"enabled":true}' >/dev/null 2>&1; then
+        clear_streaming_allowlist
+        rm -f "$D/pause_until" "$D/pause_mins"
         echo "Protection resumed"
       else
         echo "Could not resume protection"
@@ -265,14 +343,18 @@ case "$1" in
     fi
     ;;
   family)
+    # Legacy: map to dns profile family / quad9
     if [ "$2" = "on" ]; then
+      echo family > "$D/dns_profile"
       touch "$D/family"
+      rm -f "$D/upstream"
       apply_upstream
-      echo "Family filter is on (ads + adult sites blocked)"
+      echo "DNS: AdGuard Family (ads + adult)"
     else
-      rm -f "$D/family"
+      echo quad9 > "$D/dns_profile"
+      rm -f "$D/family" "$D/upstream"
       apply_upstream
-      echo "Family filter is off (Quad9 + ads blocked)"
+      echo "DNS: Quad9"
     fi
     ;;
   allow)
@@ -356,6 +438,107 @@ case "$1" in
     rm -f "$ORIG" "$TMP_RESOLV" /tmp/tvshield-noticed
     echo "Cleaned up TV Shield runtime files"
     ;;
+
+  health)
+    OK=1
+    MSG=""
+    if running; then MSG="$MSG daemon=ok"; else MSG="$MSG daemon=down"; OK=0; fi
+    if mounted; then MSG="$MSG dns_mount=ok"; else MSG="$MSG dns_mount=missing"; OK=0; fi
+    if curl -fsS -m 3 "$API/control/status" >/dev/null 2>&1; then
+      MSG="$MSG api=ok"
+    else
+      MSG="$MSG api=down"; OK=0
+    fi
+    # quick DNS check via AGH if up
+    if curl -fsS -m 3 "$API/control/status" >/dev/null 2>&1; then
+      MSG="$MSG flash=ram_cache_logs_off"
+    fi
+    if [ -f "$D/boot.log" ]; then
+      LAST=$(tail -n 1 "$D/boot.log" 2>/dev/null)
+      MSG="$MSG boot_log=$LAST"
+    fi
+    if [ "$OK" = 1 ]; then echo "HEALTH=OK $MSG"; else echo "HEALTH=FAIL $MSG"; fi
+    ;;
+  queries)
+    # last querylog entries (JSON array or empty)
+    curl -fsS -m 4 "$API/control/querylog?limit=10&offset=0" 2>/dev/null || echo '{"data":[]}'
+    ;;
+  streaming)
+    # Temporary streaming mode: pause protection 30m + seed common CDN allowlist
+    STREAM_DOMS="akamaiedge.net akamaihd.net cloudfront.net nflxvideo.net googlevideo.com ytimg.com amazonaws.com media-amazon.com hulu.com disney-plus.net t-cdn.net"
+    STREAM_MARK="$D/streaming_domains.txt"
+    if [ "$2" = "on" ]; then
+      touch "$D/streaming"
+      : > "$STREAM_MARK"
+      touch "$ALLOW"
+      for d in $STREAM_DOMS; do
+        if grep -qx "$d" "$ALLOW" 2>/dev/null; then
+          continue
+        fi
+        printf '%s\n' "$d" >> "$ALLOW"
+        printf '%s\n' "$d" >> "$STREAM_MARK"
+      done
+      sync_rules
+      # pause 30 minutes (inline, avoid recursive shell path issues)
+      BODY=$(printf '{"enabled":false,"duration":%s}' 1800000)
+      if running && mounted; then
+        curl -fsS -m 5 -X POST "$API/control/protection" \
+          -H "Content-Type: application/json" \
+          -d "$BODY" >/dev/null 2>&1 || true
+        END=$(( $(date +%s) + 1800 ))
+        echo "$END" > "$D/pause_until"
+        echo "30" > "$D/pause_mins"
+      fi
+      echo "Streaming mode on (30m pause + CDN allowlist)"
+    else
+      clear_streaming_allowlist
+      if running && mounted; then
+        curl -fsS -m 5 -X POST "$API/control/protection" \
+          -H "Content-Type: application/json" \
+          -d '{"enabled":true}' >/dev/null 2>&1 || true
+      fi
+      rm -f "$D/pause_until" "$D/pause_mins"
+      echo "Streaming mode off (CDN allowlist removed, protection resumed)"
+    fi
+    ;;
+  upstream)
+    # $2 = quad9|cloudflare|adguard|family|custom  $3 = custom DoH URL if custom
+    case "$2" in
+      family)
+        echo family > "$D/dns_profile"
+        touch "$D/family"
+        rm -f "$D/upstream"
+        LABEL="AdGuard Family (ads + adult)"
+        ;;
+      adguard)
+        echo adguard > "$D/dns_profile"
+        rm -f "$D/family"
+        echo "https://dns.adguard-dns.com/dns-query" > "$D/upstream"
+        LABEL="AdGuard DNS (ads + trackers)"
+        ;;
+      cloudflare)
+        echo cloudflare > "$D/dns_profile"
+        rm -f "$D/family"
+        echo "https://cloudflare-dns.com/dns-query" > "$D/upstream"
+        LABEL="Cloudflare"
+        ;;
+      custom)
+        if [ -z "$3" ]; then echo "Need URL"; exit 1; fi
+        echo custom > "$D/dns_profile"
+        rm -f "$D/family"
+        echo "$3" > "$D/upstream"
+        LABEL="Custom"
+        ;;
+      *)
+        echo quad9 > "$D/dns_profile"
+        rm -f "$D/family" "$D/upstream"
+        LABEL="Quad9"
+        ;;
+    esac
+    apply_upstream
+    echo "DNS: $LABEL"
+    ;;
+
   status)
     updater
     ST_JSON=""
@@ -382,7 +565,17 @@ case "$1" in
     printf 'AGH_VER=%s\n' "$AGH_VER"
     if [ -x "$BOOT" ]; then printf 'BOOT=ON\n'; else printf 'BOOT=OFF\n'; fi
     if [ -f "$D/updates" ]; then printf 'UPD=ON\n'; else printf 'UPD=OFF\n'; fi
-    if [ -f "$D/family" ]; then printf 'FAMILY=ON\n'; else printf 'FAMILY=OFF\n'; fi
+    # FAMILY kept for older UI; mirrors dns profile
+    PROF=$(dns_profile)
+    if [ "$PROF" = "family" ]; then printf 'FAMILY=ON\n'; else printf 'FAMILY=OFF\n'; fi
+    if [ -f "$D/streaming" ]; then printf 'STREAM=ON\n'; else printf 'STREAM=OFF\n'; fi
+    if [ -f "$D/pause_until" ]; then printf 'PAUSE_UNTIL=%s\n' "$(cat "$D/pause_until")"; else printf 'PAUSE_UNTIL=\n'; fi
+    if [ -f "$D/pause_mins" ]; then printf 'PAUSE_MINS=%s\n' "$(cat "$D/pause_mins")"; else printf 'PAUSE_MINS=\n'; fi
+    printf 'UPSTREAM=%s\n' "$PROF"
+    if [ -f "$D/boot.log" ]; then printf 'LASTBOOT=%s\n' "$(tail -n 1 "$D/boot.log" | tr '\n' ' ')"; else printf 'LASTBOOT=\n'; fi
+    # flash safety note always
+    printf 'FLASH=RAM cache · query log not written to disk\n'
+
     RULES_LINE=""
     if [ -f "$ALLOW" ]; then
       RULES_LINE=$(tr '\n' ',' < "$ALLOW" | sed 's/,$//')
@@ -393,7 +586,7 @@ case "$1" in
     printf '\n'
     ;;
   *)
-    echo "Usage: ctl.sh on|off|pause|resume|family on|off|allow <domain>|unallow <domain>|allowlist|boot on|off|updates on|off|status|uninstall"
+    echo "Usage: ctl.sh on|off|pause [mins]|resume|family on|off|allow <domain>|unallow <domain>|allowlist|boot on|off|updates on|off|status|health|queries|streaming on|off|upstream <name> [url]|uninstall"
     exit 1
     ;;
 esac

@@ -1,6 +1,120 @@
 # Changelog
 
+## 0.5.5
+
+### Fixes
+- After you press OK to expand a section:
+Focus stays on that header (white focus ring)
+Open sections also get a slightly stronger green-tinted background so the active one is easy to see
+
+## 0.5.4
+
+### Changes
+
+- Hide example.com / localhost from Recent DNS
+Only mark true filter hits as blocked (NotFiltered* → ok / “not found”)
+If nothing real is left → “No recent DNS queries yet.”
+Startup check uses the API instead of nslookup, so it won’t keep polluting the log
+
+## 0.5.3
+
+### Fixed
+- Recent DNS queries rows are real focusable buttons now. With that section open:
+Down on the header → first query row
+Up/Down moves through the list
+Up from the first row → back to the header
+
+## 0.5.2
+
+### Changed
+- The TV font couldn’t draw ▸ / ▾ (that’s why you saw □). They’re now plain ASCII:
+Collapsed: >
+Expanded: v
+
+## 0.5.1
+
+### Changed
+- **Most blocked** and **Recent DNS queries** are collapsed by default. Focus section headers with Up/Down; press **OK** to expand/collapse. You can always reach Recent queries from the toolbar.
+
+## 0.5.0
+
+### Fixed
+- Health / status text is a 3-second toast on the main status line, then returns to the default message. The detail line no longer grows and stays filled after polls.
+
+## 0.4.9
+
+### Fixed
+- Streaming button label is fixed (`Streaming: ON` / `Streaming: off`); live countdown remains only on the status badge so the toolbar does not resize and steal focus.
+
+## 0.4.8
+
+### Fixed
+- **Stability / memory pressure:** PalmServiceBridge calls time out after 20s and are cancelled so hung execs cannot pile up.
+- Status `load()` ignores overlapping polls; background poll interval 15s.
+- Query log refresh at most once per 60s (was every status poll).
+- Streaming countdown timer only runs while streaming is active; stopped when the app is hidden.
+
+## 0.4.7
+
+### Fixed
+- Allowlist **confirm** dialog: remote Left/Right between Allow and Cancel; focus stays in the dialog; BACK closes it.
+- **Allowlisted Domains** modal: focus stays in the list; BACK closes the modal instead of leaving the app.
+- BACK only exits the app from the **main** screen (`disableBackHistoryAPI: true`).
+
+## 0.4.6
+
+### Changed
+- Cloudflare DNS button uses NetBird orange (`#fd4601` / `#4a1c08`).
+- AdGuard DNS button uses yellow `#ffe135`.
+- Streaming mode shows a live countdown (MM:SS) on the status badge and Streaming button.
+
+## 0.4.5
+
+### Changed
+- **DNS** button color matches the active profile: Quad9 (blue), Cloudflare (orange), AdGuard (yellow), AdGuard Family (green).
+
+## 0.4.4
+
+### Changed
+- **Streaming: ON** uses orange button styling (same amber as the paused/NetBird accent).
+
+## 0.4.3
+
+### Changed
+- Removed the **Pause** toolbar button. **Streaming** is the single temporary mode (30m pause + CDN allowlist).
+- Any resume path (Streaming off or `resume`) clears the streaming CDN allowlist so domains do not stay allowed by accident.
+
+## 0.4.2
+
+### Changed
+- Replaced separate **Family** + **DNS** controls with one **DNS** button that cycles four upstream profiles:
+  - **Quad9** — malware / ads
+  - **Cloudflare** — privacy DoH
+  - **AdGuard** — AdGuard DNS (ads + trackers)
+  - **AdGuard Family** — ads + trackers + adult domains
+
+## 0.4.1
+
+### Fixed
+- **Pause:** corrected the JSON body sent to AdGuard Home `/control/protection` (shell quoting broke the API call in 0.4.0).
+- **Streaming mode off:** track CDN domains added while streaming was on and remove only those from the allowlist; resume protection afterward.
+
+## 0.4.0
+
+### Added
+- Pause durations: 5m / 15m / 60m / until resume, with live countdown on the status badge.
+- Streaming mode (30m pause + common CDN allowlist); domains are tracked for clean removal.
+- DNS upstream toolbar cycle: Quad9 · Cloudflare · Family.
+- Recent DNS query log panel; Health check button; allowlist confirmation dialog.
+- Boot start log and on-screen status detail; flash-safety note (RAM cache, no disk query log).
+- Most-blocked list limited to top 10 with truncated long domain names.
+
+### Changed
+- `app/js/app.js` replaced with a stub; UI remains in `app/index.html`.
+- Safer AdGuard Home start when a previous process was half-dead.
+
 ## 0.3.9
+
 
 ### Added
 - Displayed the **TV Shield** app version and running **AdGuard Home** engine version right beside the title in the header (`v0.3.9 · AdGuard Home v...`).
