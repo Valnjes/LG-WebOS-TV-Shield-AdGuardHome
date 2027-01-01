@@ -1,6 +1,7 @@
 # TV Shield
 
-Block ads, trackers, and optional adult domains on a rooted LG webOS TV, powered by [AdGuard Home](https://github.com/AdguardTeam/AdGuardHome). Unofficial; not affiliated with or endorsed by AdGuard.
+Block ads, trackers, and optional adult domains on a rooted LG webOS TV, powered by [AdGuard Home](https://github.com/AdguardTeam/AdGuardHome).
+Unofficial; not affiliated with or endorsed by AdGuard.
 
 ![TV Shield screen](screenshots/main.png)
 
