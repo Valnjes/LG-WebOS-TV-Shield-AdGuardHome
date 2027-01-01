@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.8
+
+### Changed
+- Switched button focus highlighting to a crisp white border (`border-color: #fff`), matching NetBird for webOS and removing the blue focus glow/fill.
+- Updated modal accent border and busy status text to shield green so the palette stays consistent.
+
+## 0.3.7
+
+### Changed
+- Matched all enabled toggle buttons (**Protection**, **Family**, **Boot**, **Updates**), the **Protected** badge, and card top borders to the shield icon's green palette (`#3e7d4e` fill, `#61b472` border, `#87ce91` focused highlight).
+
 ## 0.3.6
 
 ### Changed

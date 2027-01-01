@@ -34,7 +34,7 @@
       border: .15vw solid #3e4754;
       white-space: nowrap;
     }
-    .badge.on { background: #164e2b; border-color: #3f9e55; color: #dcfce7; }
+    .badge.on { background: #234d2d; border-color: #61b472; color: #d8f3dc; }
     .badge.paused { background: #4a3408; border-color: #f59e0b; color: #fef3c7; }
     .controls {
       display: flex;
@@ -59,14 +59,10 @@
       flex-shrink: 0;
     }
     button:disabled { opacity: .45; cursor: default; }
-    button.on { background: #2d7a42; border-color: #49b365; color: #fff; }
+    button.on { background: #3e7d4e; border-color: #3e7d4e; color: #fff; }
     button.paused { background: #784f07; border-color: #f59e0b; color: #fff; }
-    button.family-on { background: #1e4b6e; border-color: #38bdf8; color: #fff; }
-    button:focus {
-      border-color: #38bdf8;
-      background: #0c4a6e;
-      color: #fff;
-      box-shadow: 0 0 0 .22vw rgba(56, 189, 248, .35);
+    button:focus, button.on:focus, button.paused:focus {
+      border-color: #fff;
     }
     .status-line {
       min-height: 2vw;
@@ -74,7 +70,7 @@
       color: #9aa6b5;
       margin-bottom: 1.3vw;
     }
-    .status-line.busy { color: #7dd3fc; }
+    .status-line.busy { color: #87ce91; }
     .row {
       display: flex;
       margin-bottom: 1.2vw;
@@ -85,7 +81,7 @@
       background: #1e232b;
       border-radius: .8vw;
       padding: 1.4vw 1.6vw;
-      border-top: .28vw solid #49b365;
+      border-top: .28vw solid #61b472;
     }
     .card-label { font-size: 1.15vw; color: #9aa6b5; }
     .card b { display: block; font-size: 2.8vw; margin-top: .3vw; color: #fff; }
@@ -120,7 +116,7 @@
       flex-direction: column;
       background: #1b2028;
       border: .2vw solid #394454;
-      border-top: .32vw solid #38bdf8;
+      border-top: .32vw solid #61b472;
       border-radius: .9vw;
       padding: 2vw 2.2vw;
     }
@@ -182,7 +178,7 @@
       font-size: 1.1vw;
       color: #9aa6b5;
     }
-    .domain-btn:focus .domain-meta { color: #e0f2fe; }
+    .domain-btn:focus .domain-meta { color: #eef1f5; }
     .egg-overlay {
       position: fixed;
       top: 0;
@@ -384,10 +380,12 @@
         btnPause.disabled = busy || state.mode === 'OFF';
 
         btnFamily.textContent = 'Family: ' + (state.family ? 'on' : 'off');
-        btnFamily.className = state.family ? 'family-on' : '';
+        btnFamily.className = state.family ? 'on' : '';
 
         btnBoot.textContent = 'Boot: ' + (state.boot ? 'on' : 'off');
+        btnBoot.className = state.boot ? 'on' : '';
         btnUpd.textContent = 'Updates: ' + (state.upd ? 'on' : 'off');
+        btnUpd.className = state.upd ? 'on' : '';
         btnAllowModal.textContent = 'Allowlisted Domains (' + state.rules.length + ')';
       }
 
