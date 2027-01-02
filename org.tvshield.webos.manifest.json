@@ -1,14 +1,14 @@
 {
   "id": "org.tvshield.webos",
-  "version": "0.5.6",
+  "version": "0.6.2",
   "type": "web",
   "title": "TV Shield",
   "appDescription": "DNS ad, tracker, and optional adult blocker for rooted LG webOS TVs, powered by AdGuard Home. Unofficial.",
   "iconUri": "https://raw.githubusercontent.com/Valnjes/LG-WebOS-TV-Shield-AdGuardHome/main/app/largeIcon.png",
   "sourceUrl": "https://github.com/Valnjes/LG-WebOS-TV-Shield-AdGuardHome",
   "rootRequired": true,
-  "ipkUrl": "org.tvshield.webos_0.5.6_all.ipk",
+  "ipkUrl": "org.tvshield.webos_0.6.2_all.ipk",
   "ipkHash": {
-    "sha256": "f26fa9094d3a2335cf261f9033353140a4fa8565fd066907942c65d25b65ebc1"
+    "sha256": "132da292f0c2b110bdc2d56f0bd42cdc9c6c874201a19197a82fd8e3c987b99b"
   }
 }

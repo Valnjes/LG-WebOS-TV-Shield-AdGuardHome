@@ -1,5 +1,52 @@
 # Changelog
 
+## 0.6.2
+
+### Fixed
+- **Health button focus:** Restored focus back to the **Health** button after the check finishes so the highlight no longer disappears when `setBusy()` re-enables the button.
+
+### Changed
+- **Dropdown arrow design:** Replaced the plain ASCII `>` / `v` section arrows with a clean vector chevron inside a rounded badge that rotates smoothly from right (closed) to down (open) on both webOS 4 and webOS 26.
+
+## 0.6.1
+
+### Fixed
+- **Consistent dropdown green & focus style:** Matched expanded **Most blocked** / **Recent DNS queries** headers to the app green (`#3e7d4e` fill, white text, light green `#d8f3dc` hint/chevron, crisp `#fff` focus border with no glow) and switched the hint to **OK to close · arrows to move** when open.
+- **Auto-update reliability:** Added a `/tmp/tvshield-updating` lock so `ctl.sh watch` cannot race an in-progress binary swap, switched update downloads to the exact verified `v$TARGET` tag URL, and made turning **Auto-update** off stop the sleeping loop so toggling back on checks immediately.
+- **webOS 4.x installation fix:** Rebuilt the `.ipk` with `2025-01-01` timestamps (instead of epoch `1970-01-01`), GNU tar format, standard `gzip -n -6` headers, `ar rcU` packaging, lowercase `webOS-Package-Format-Version: 2`, and `usr/palm/packages/org.tvshield.webos/packageinfo.json` so webOS 4.10.0 installs cleanly. `build.sh` now normalizes IPK archives automatically when `python3`, `ar`, and `gzip` are available.
+- **Startup focus-jump bug (`Auto-update` → `Boot`):** Fixed `load()` capturing `document.activeElement` *before* the asynchronous `ctl.sh status` call ran, and stopped startup/`webOSRelaunch` calls from forcing focus back to `Protection`. Focus is now checked right before DOM updates and left untouched if the user has already moved to another enabled button.
+- **`webOSRelaunch` crash & main-screen BACK exit:** Moved the misplaced `if (k === 461 || k === 27)` exit block out of `webOSRelaunch` (where `k` and `e` were undefined) and back into the `keydown` handler.
+- **Faster status polls on webOS 4 ARMv7:** Cached the chosen AdGuard Home binary comparison (`app/bin` vs `/media/developer/tvshield`) by file size and mtime in `/media/developer/tvshield/.bin-choice-$A` so `ctl.sh` no longer spawns two ~34 MB Go binaries on every poll or button click. Cache is invalidated on update/rollback.
+- **Update archive validation & BusyBox `mktemp`:** Updated archive check in both `ctl.sh` and `build.sh` to accept `AdGuardHome/AdGuardHome` with or without a leading `./`, and added safe `mktemp` fallbacks for older BusyBox builds.
+- **UI & CSS cleanup:** Removed stray extra `</div>` after Recent DNS queries; scoped `.domain-btn:focus .domain-meta` properly (fixing bright-white unfocused metadata); removed duplicate `.q-ok`; added missing `.modal-title` style for the confirmation dialog; tightened toolbar spacing slightly for 7 buttons on 1080p/webOS 4.
+- **Controls & copy fixes:** `setBusy()` now locks all 7 toolbar buttons (including `Streaming`, `DNS`, and `Health`); removed unused 3rd argument in `btnHealth.onclick`; **Auto-update** toast now says *"Disabling…"* when turned off; canceling the allowlist confirmation dialog returns focus to the domain that opened it.
+- Removed unused `package-lock.json` (no npm dependencies) and removed the `pkg/` folder (`build.sh` now generates `packageinfo.json` automatically in temporary staging from `app/appinfo.json`).
+
+## 0.6.0
+
+- Removed ARM64 and ARMv7 AdGuard Home executables from source archives; `build.sh` downloads them into temporary IPK staging.
+- Implemented automatic AdGuard Home updates from the latest stable GitHub release, including architecture-aware download, version verification, persistent installation, service restart, and rollback if restart fails.
+
+
+## 0.5.9
+
+- Fixed IPK data archive paths: application files now install under `usr/palm/applications/org.tvshield.webos/` and package metadata under `usr/palm/packages/org.tvshield.webos/packageinfo.json`.
+- Build script now passes the package metadata directory explicitly to `ares-package`.
+- Bundled ARM64 and ARMv7 AdGuard Home executables in the source archive for reproducible packaging without downloading binaries.
+
+
+## 0.5.8
+
+- Fixed webOS package metadata: include the required `packageinfo.json` in the installed package metadata directory.
+- Added `webOS-Package-Format-Version: 2` to the IPK control metadata.
+- Rebuilt the IPK with the standard webOS package layout to address Luna installer error `-5: Cannot find packageinfo.json`.
+
+
+## 0.5.7
+
+- Maintenance release with synchronized version metadata across app, package, manifest, README, and release files.
+- Carries the source-audit fixes: Streaming allowlist preservation and state restoration, accurate API error state, custom upstream validation, exact mount detection, safe query-log DOM rendering, and corrected health reporting.
+
 ## 0.5.6
 
 ### Changed

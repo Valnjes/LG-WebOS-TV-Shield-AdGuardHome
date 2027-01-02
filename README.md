@@ -19,7 +19,7 @@ Unofficial; not affiliated with or endorsed by AdGuard.
 - **BACK** closes dialogs. It exits the app only from the main screen. Expanded section headers stay highlighted.
 - Start on boot
 - DNS queries, blocked count, blocked share (last 24 hours)
-- Optional update check for AdGuard Home with a TV toast notice
+- **Auto-update** — checks the latest stable AdGuard Home GitHub release immediately and every six hours; downloads the matching architecture, verifies the version, restarts the service, and rolls back if restart fails
 - App version and running AdGuard Home version beside the title
 - Flash-friendly setup: in-memory DNS cache, query log not written to disk
 - Protects this TV only
@@ -37,9 +37,9 @@ Unofficial; not affiliated with or endorsed by AdGuard.
 
 ## Install
 
-Download `org.tvshield.webos_0.5.6_all.ipk` from [Releases](https://github.com/Valnjes/LG-WebOS-TV-Shield-AdGuardHome/releases/tag/0.5.6), install it via Homebrew Channel or `ares-install`, then open **TV Shield** and turn protection on.
+Download `org.tvshield.webos_0.6.2_all.ipk` from [Releases](https://github.com/Valnjes/LG-WebOS-TV-Shield-AdGuardHome/releases/tag/0.6.2), install it via Homebrew Channel or `ares-install`, then open **TV Shield** and turn protection on.
 
-Direct IPK: https://github.com/Valnjes/LG-WebOS-TV-Shield-AdGuardHome/releases/download/0.5.6/org.tvshield.webos_0.5.6_all.ipk
+Direct IPK: https://github.com/Valnjes/LG-WebOS-TV-Shield-AdGuardHome/releases/download/0.6.2/org.tvshield.webos_0.6.2_all.ipk
 
 ## How it works
 
@@ -70,19 +70,38 @@ Then remove the app from Homebrew Channel. Configuration and allowlist data stay
 
 ## Build
 
-Needs `curl`, `tar`, and `ares-package` (from `@webos-tools/cli`):
+Needs `ares-package` (from `@webos-tools/cli`), `curl`, and `tar`:
 
 ```sh
 sh build.sh
 ```
 
-To build against a different AdGuard Home release tag:
+The source archive does **not** contain the AdGuard Home executables. The build downloads the latest official ARM64 and ARMv7 release archives into a temporary staging directory and bundles both executables in the IPK. Nothing is left in `app/bin` after the build.
 
-```sh
-sh build.sh v1.0.3
-```
+When **Updates** is enabled, TV Shield checks immediately and every six hours. If a newer stable release is available, it downloads the matching TV architecture, verifies the extracted executable version, installs it outside the app bundle, and restarts AdGuard Home. If the updated binary fails to restart, the previous executable is restored. Your configuration and data remain in `/media/developer/tvshield`.
 
 ## Changelog
+
+### 0.6.2
+- **Health button focus fix:** Keeps focus on the **Health** button after running a health check.
+- **New dropdown arrow design:** Crisp vector chevron inside a rounded badge that rotates smoothly right → down when expanded.
+
+### 0.6.1
+- **Dropdown color & updater reliability:** Open section headers now match the app green (`#3e7d4e`) with crisp white focus borders (no glow) and show **OK to close**; `ctl.sh` guards binary swaps against `watch`, downloads the exact verified `v$TARGET` tag, and lets **Auto-update** re-check immediately when toggled off and back on.
+- **webOS 4.x install fix:** Rebuilt `.ipk` with `2025-01-01` timestamps, GNU tar, `gzip -n -6`, `ar rcU`, `webOS-Package-Format-Version: 2`, and `usr/palm/packages/org.tvshield.webos/packageinfo.json`.
+- **Startup focus-jump fix:** Async startup and background status polls no longer snap focus back to an earlier toolbar button (e.g. **Auto-update** → **Boot**).
+- **Relaunch & BACK exit fix:** Fixed misplaced Back-exit handler in `webOSRelaunch` so relaunch no longer errors and **BACK** exits cleanly from the main screen.
+- **Faster polls & updater fix:** Cached AdGuard Home binary comparison in `ctl.sh` (avoids spawning two ~34 MB binaries on every poll) and accepted update tarballs with or without a leading `./`.
+- **UI & cleanup:** Fixed stray `</div>`, scoped `.domain-btn:focus .domain-meta`, added `.modal-title`, locked all toolbar buttons while busy, fixed **Auto-update** off toast text, tightened 7-button toolbar spacing, and removed unused `package-lock.json`.
+
+### 0.6.0
+- Removed bundled AdGuard Home executables from the source archive; build downloads ARM64 and ARMv7 binaries into temporary IPK staging.
+- **Updates** now enables automatic updates from the latest stable AdGuard Home GitHub release, with architecture selection, executable version verification, persistent binary storage, restart, and rollback on failure.
+
+
+### 0.5.9
+- Maintenance release: synchronized application, package, and manifest version metadata.
+- Includes the source-audit fixes documented in `AUDIT_NOTES.md`: safer Streaming allowlist tracking, more accurate protection status, custom upstream validation, exact DNS mount detection, safer query rendering, and clearer health reporting.
 
 ### 0.5.6
 - Recent DNS labels: **ok · no upstream record** (was "not found"), **blocked · filter**, plain **ok**
@@ -200,5 +219,10 @@ GPL-3.0 — see [LICENSE](LICENSE). The release `.ipk` includes unmodified AdGua
 ## Credits
 
 - **Valnjes** — author
-- **Grok (xAI)** — contributor (DNS profiles, streaming mode, remote navigation, query log, stability, and release docs through 0.5.6)
-- **Gemini (Google)** — earlier UI help
+- **Grok (xAI)** — contributor (DNS profiles, streaming mode, remote navigation, query log, stability, and release docs through 0.5.9)
+- **Gemini (Google)** — contributor (webOS 4.x packaging, focus-jump/relaunch/updater fixes, and UI polish)
+
+
+## Packaging
+
+The IPK uses standard webOS paths and includes `usr/palm/packages/org.tvshield.webos/packageinfo.json` (package format 2), generated automatically by `build.sh` in a temporary staging folder from `app/appinfo.json` (no `pkg/` folder is needed in the source tree). Release IPKs are normalized with `2025-01-01` timestamps, GNU tar format, `gzip -n -6`, and `ar rcU` for webOS 4.x compatibility. The source ZIP contains no AdGuard Home executable binaries, no `pkg/` folder, and no `package-lock.json`; `build.sh` downloads the binaries into a temporary staging copy when building the IPK.

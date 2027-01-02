@@ -22,14 +22,69 @@ case "$(uname -m)" in
   *) A=armv7 ;;
 esac
 
-BIN="$APP/agh-$A"
 mkdir -p "$D"
+
+version_gt() {
+  awk -v latest="$1" -v current="$2" 'BEGIN {
+    split(latest, a, "."); split(current, b, ".");
+    for (i=1; i<=3; i++) {
+      x=a[i]+0; y=b[i]+0;
+      if (x>y) exit 0;
+      if (x<y) exit 1;
+    }
+    exit 1;
+  }'
+}
+
+binary_version() {
+  "$1" --version 2>/dev/null | sed -n 's/.*version v\{0,1\}\([0-9][0-9.]*\).*/\1/p' | head -n 1
+}
+
+# Keep the newest valid executable from either the app package or persistent
+# update storage. Cache the decision by file metadata so slow ARMv7 TVs do not
+# spawn two ~34 MB Go binaries on every status poll or button click.
+BIN_CACHE="$D/.bin-choice-$A"
+file_sig() {
+  [ -e "$1" ] || { echo "none"; return; }
+  SZ=$(wc -c < "$1" 2>/dev/null || echo 0)
+  MT=$(ls -ln --full-time "$1" 2>/dev/null | awk '{print $6"_"$7}')
+  [ -z "$MT" ] && MT=$(ls -ln "$1" 2>/dev/null | awk '{print $6"_"$7"_"$8}')
+  printf '%s:%s' "$SZ" "$MT"
+}
+BIN="$APP/agh-$A"
+if [ -x "$D/agh-$A" ]; then
+  CUR_SIG="$(file_sig "$APP/agh-$A")|$(file_sig "$D/agh-$A")"
+  CACHED_SIG=""
+  CACHED_PICK=""
+  if [ -f "$BIN_CACHE" ]; then
+    CACHED_SIG=$(sed -n '1p' "$BIN_CACHE" 2>/dev/null)
+    CACHED_PICK=$(sed -n '2p' "$BIN_CACHE" 2>/dev/null)
+  fi
+  if [ "$CACHED_SIG" = "$CUR_SIG" ] && { [ "$CACHED_PICK" = "saved" ] || [ "$CACHED_PICK" = "app" ]; }; then
+    [ "$CACHED_PICK" = "saved" ] && BIN="$D/agh-$A"
+  else
+    APP_BIN_VER=$(binary_version "$APP/agh-$A")
+    SAVED_BIN_VER=$(binary_version "$D/agh-$A")
+    if [ -n "$SAVED_BIN_VER" ] && { [ -z "$APP_BIN_VER" ] || ! version_gt "$APP_BIN_VER" "$SAVED_BIN_VER"; }; then
+      BIN="$D/agh-$A"
+      printf '%s
+saved
+%s
+' "$CUR_SIG" "$SAVED_BIN_VER" > "$BIN_CACHE" 2>/dev/null || true
+    else
+      printf '%s
+app
+%s
+' "$CUR_SIG" "$APP_BIN_VER" > "$BIN_CACHE" 2>/dev/null || true
+    fi
+  fi
+fi
 
 # Remove domains previously added by streaming mode
 clear_streaming_allowlist() {
   STREAM_MARK="$D/streaming_domains.txt"
   if [ -f "$STREAM_MARK" ] && [ -f "$ALLOW" ]; then
-    TMP_ALLOW=$(mktemp)
+    TMP_ALLOW=$(mktemp "$D/allow.XXXXXX" 2>/dev/null || printf '%s\n' "$ALLOW.tmp")
     while IFS= read -r line || [ -n "$line" ]; do
       line=$(printf '%s' "$line" | tr -d '\r')
       [ -z "$line" ] && continue
@@ -40,12 +95,12 @@ clear_streaming_allowlist() {
     done < "$ALLOW"
     mv "$TMP_ALLOW" "$ALLOW"
   fi
-  rm -f "$STREAM_MARK" "$D/streaming"
+  rm -f "$STREAM_MARK" "$D/streaming" "$D/streaming_was_on"
   sync_rules
 }
 
 running() { pidof "agh-$A" >/dev/null 2>&1; }
-mounted() { grep -q " $R " /proc/mounts 2>/dev/null || grep -q "resolv.conf " /proc/mounts 2>/dev/null; }
+mounted() { awk -v target="$R" '$2 == target { found=1 } END { exit !found }' /proc/mounts 2>/dev/null; }
 
 valid_domain() {
   case "$1" in
@@ -73,6 +128,19 @@ dns_profile() {
   fi
 }
 
+valid_upstream() {
+  case "$1" in
+    https://*|tls://*|quic://*|tcp://*|udp://*) ;;
+    *) return 1 ;;
+  esac
+  # Reject control characters and JSON/shell metacharacters. The URL is
+  # stored as one line and embedded in a JSON string below.
+  case "$1" in
+    *[![:print:]]*|*'"'*|*'\\'*|*' '*|*"'"*) return 1 ;;
+  esac
+  return 0
+}
+
 upstream_json() {
   case "$(dns_profile)" in
     family)
@@ -85,8 +153,12 @@ upstream_json() {
       printf '{"upstream_dns":["https://cloudflare-dns.com/dns-query"],"bootstrap_dns":["1.1.1.1","1.0.0.1"],"fallback_dns":["1.1.1.1"]}'
       ;;
     custom)
-      U=$(head -n 1 "$D/upstream" | tr -d '\r\n ')
-      printf '{"upstream_dns":["%s"],"bootstrap_dns":["9.9.9.10","1.1.1.1"],"fallback_dns":["9.9.9.10"]}' "$U"
+      U=$(head -n 1 "$D/upstream" | tr -d '\r\n')
+      if valid_upstream "$U"; then
+        printf '{"upstream_dns":["%s"],"bootstrap_dns":["9.9.9.10","1.1.1.1"],"fallback_dns":["9.9.9.10"]}' "$U"
+      else
+        printf '{"upstream_dns":["https://dns10.quad9.net/dns-query"],"bootstrap_dns":["9.9.9.10","149.112.112.10"],"fallback_dns":["9.9.9.10"]}'
+      fi
       ;;
     *)
       printf '{"upstream_dns":["https://dns10.quad9.net/dns-query"],"bootstrap_dns":["9.9.9.10","149.112.112.10"],"fallback_dns":["9.9.9.10"]}'
@@ -238,20 +310,128 @@ toast() {
     "{\"sourceId\":\"org.tvshield.webos\",\"message\":\"$1\"}" >/dev/null 2>&1 || true
 }
 
+install_update() {
+  TARGET="$1"
+  UPDATE_DIR=$(mktemp -d "$D/agh-update.XXXXXX" 2>/dev/null || { p="$D/agh-update.$$"; mkdir -p "$p" && printf '%s\n' "$p"; }) || {
+    echo "Could not create update directory"
+    toast "AdGuard Home update failed"
+    return 1
+  }
+  ARCHIVE="$UPDATE_DIR/AdGuardHome_linux_$A.tar.gz"
+  EXTRACT="$UPDATE_DIR/extracted"
+  mkdir -p "$EXTRACT"
+
+  echo "Downloading AdGuard Home $TARGET for $A…"
+  if ! curl -fL --retry 2 --connect-timeout 20 --max-time 300 \
+      "https://github.com/AdguardTeam/AdGuardHome/releases/download/v$TARGET/AdGuardHome_linux_$A.tar.gz" \
+      -o "$ARCHIVE"; then
+    rm -rf "$UPDATE_DIR"
+    echo "AdGuard Home download failed"
+    toast "AdGuard Home download failed"
+    return 1
+  fi
+  if ! tar -tzf "$ARCHIVE" 2>/dev/null | grep -Eq '^(\./)?AdGuardHome/AdGuardHome$'; then
+    rm -rf "$UPDATE_DIR"
+    echo "Downloaded AdGuard Home archive is invalid"
+    toast "AdGuard Home update failed: invalid archive"
+    return 1
+  fi
+  if ! tar -xzf "$ARCHIVE" -C "$EXTRACT"; then
+    rm -rf "$UPDATE_DIR"
+    echo "Could not extract AdGuard Home archive"
+    toast "AdGuard Home update failed: extraction error"
+    return 1
+  fi
+
+  CANDIDATE="$EXTRACT/AdGuardHome/AdGuardHome"
+  if [ ! -s "$CANDIDATE" ]; then
+    rm -rf "$UPDATE_DIR"
+    echo "AdGuard Home executable is missing from archive"
+    toast "AdGuard Home update failed: executable missing"
+    return 1
+  fi
+  chmod 755 "$CANDIDATE"
+  NEW_VERSION=$(binary_version "$CANDIDATE")
+  if [ -z "$NEW_VERSION" ] || [ "$NEW_VERSION" != "$TARGET" ]; then
+    rm -rf "$UPDATE_DIR"
+    echo "Version verification failed (expected $TARGET, got ${NEW_VERSION:-unknown})"
+    toast "AdGuard Home update failed: version check"
+    return 1
+  fi
+
+  UPD_LOCK=/tmp/tvshield-updating
+  date +%s > "$UPD_LOCK" 2>/dev/null || touch "$UPD_LOCK"
+  WAS_ACTIVE=0
+  if running || mounted; then
+    WAS_ACTIVE=1
+    down
+  fi
+  OLD="$D/agh-$A.previous"
+  NEW="$D/agh-$A.new"
+  if ! cp -p "$BIN" "$OLD" || ! cp "$CANDIDATE" "$NEW"; then
+    rm -f "$NEW" "$UPD_LOCK"
+    [ "$WAS_ACTIVE" = 1 ] && up >/dev/null 2>&1 || true
+    rm -rf "$UPDATE_DIR"
+    echo "Could not stage AdGuard Home update"
+    toast "AdGuard Home update failed"
+    return 1
+  fi
+  chmod 755 "$NEW"
+  if [ "$(binary_version "$NEW")" != "$TARGET" ]; then
+    rm -f "$NEW" "$UPD_LOCK"
+    [ "$WAS_ACTIVE" = 1 ] && up >/dev/null 2>&1 || true
+    rm -rf "$UPDATE_DIR"
+    echo "Staged binary failed verification"
+    toast "AdGuard Home update failed: verification"
+    return 1
+  fi
+
+  if ! mv -f "$NEW" "$D/agh-$A"; then
+    rm -f "$UPD_LOCK"
+    [ "$WAS_ACTIVE" = 1 ] && up >/dev/null 2>&1 || true
+    rm -rf "$UPDATE_DIR"
+    echo "Could not install AdGuard Home binary"
+    toast "AdGuard Home update failed"
+    return 1
+  fi
+  rm -f "$BIN_CACHE"
+  BIN="$D/agh-$A"
+
+  if [ "$WAS_ACTIVE" = 1 ]; then
+    if ! up; then
+      down
+      cp -p "$OLD" "$D/agh-$A"
+      chmod 755 "$D/agh-$A"
+      rm -f "$BIN_CACHE"
+      BIN="$D/agh-$A"
+      up >/dev/null 2>&1 || true
+      rm -f "$UPD_LOCK"
+      rm -rf "$UPDATE_DIR"
+      echo "Updated binary could not start; previous version restored"
+      toast "AdGuard Home update failed; restored previous version"
+      return 1
+    fi
+  fi
+
+  rm -f "$OLD" "$UPD_LOCK"
+  rm -rf "$UPDATE_DIR"
+  echo "AdGuard Home updated to $TARGET"
+  toast "AdGuard Home updated to $TARGET"
+  return 0
+}
+
 check_update() {
-  C=$("$BIN" --version 2>/dev/null | sed -n 's/.*version v\([0-9.]*\).*/\1/p')
+  C=$(binary_version "$BIN")
   V=$(curl -fsSL -m 20 https://api.github.com/repos/AdguardTeam/AdGuardHome/releases/latest \
     | sed -n 's/.*"tag_name": *"v\([0-9.]*\)".*/\1/p' | head -n 1)
   if [ -z "$V" ] || [ -z "$C" ]; then
     echo "Could not check for updates"
     return 1
   fi
-  if echo "$V $C" | awk '{split($1,a,".");split($2,b,".");for(i=1;i<=3;i++){if(a[i]+0>b[i]+0)exit 0;if(a[i]+0<b[i]+0)exit 1}exit 1}'; then
-    echo "AdGuard Home $V is available (included: $C)"
-    if [ "$V" != "$(cat /tmp/tvshield-noticed 2>/dev/null)" ]; then
-      toast "AdGuard Home $V is available"
-      echo "$V" > /tmp/tvshield-noticed
-    fi
+  if version_gt "$V" "$C"; then
+    echo "AdGuard Home $V is available (installed: $C)"
+    toast "Updating AdGuard Home to $V"
+    install_update "$V"
   else
     echo "AdGuard Home $C is up to date"
   fi
@@ -270,10 +450,14 @@ get_state() {
     return
   fi
   ST=$(curl -fsS -m 3 "$API/control/status" 2>/dev/null || true)
-  if printf '%s' "$ST" | grep -q '"protection_enabled":false'; then
+  if [ -z "$ST" ]; then
+    echo "ERROR"
+  elif printf '%s' "$ST" | grep -q '"protection_enabled":false'; then
     echo "PAUSED"
-  else
+  elif printf '%s' "$ST" | grep -q '"protection_enabled":true'; then
     echo "ON"
+  else
+    echo "ERROR"
   fi
 }
 
@@ -387,20 +571,26 @@ case "$1" in
   updates)
     if [ "$2" = "on" ]; then
       touch "$D/updates"
-      check_update
       updater
+      echo "Automatic AdGuard Home updates enabled; checking in background"
     else
       rm -f "$D/updates"
-      kill_pidfile /tmp/tvshield-upd.pid
-      echo "Update check is off"
+      if [ ! -f /tmp/tvshield-updating ]; then
+        kill_pidfile /tmp/tvshield-upd.pid
+      fi
+      echo "Automatic AdGuard Home updates are off"
     fi
     ;;
   updloop)
     echo $$ > /tmp/tvshield-upd.pid
-    sleep 300
     while [ -f "$D/updates" ] && [ -f "$APP/ctl.sh" ]; do
-      check_update >/dev/null
-      sleep 21600
+      check_update || true
+      [ -f "$D/updates" ] || break
+      i=0
+      while [ "$i" -lt 360 ] && [ -f "$D/updates" ] && [ -f "$APP/ctl.sh" ]; do
+        sleep 60
+        i=$((i + 1))
+      done
     done
     rm -f /tmp/tvshield-upd.pid
     ;;
@@ -410,7 +600,19 @@ case "$1" in
   watch)
     echo $$ > /tmp/tvshield.pid
     while [ -f "$D/enabled" ] && [ -f "$APP/ctl.sh" ]; do
-      up || down
+      SKIP_UP=0
+      if [ -f /tmp/tvshield-updating ]; then
+        LOCK_TS=$(cat /tmp/tvshield-updating 2>/dev/null || echo 0)
+        NOW_TS=$(date +%s)
+        if [ "$LOCK_TS" -gt 0 ] 2>/dev/null && [ $((NOW_TS - LOCK_TS)) -lt 600 ]; then
+          SKIP_UP=1
+        else
+          rm -f /tmp/tvshield-updating
+        fi
+      fi
+      if [ "$SKIP_UP" = 0 ]; then
+        up || down
+      fi
       if [ -f "$D/agh.log" ]; then
         SZ=$(wc -c < "$D/agh.log" 2>/dev/null || echo 0)
         [ "$SZ" -ge 10485760 ] && : > "$D/agh.log"
@@ -449,9 +651,11 @@ case "$1" in
     else
       MSG="$MSG api=down"; OK=0
     fi
-    # quick DNS check via AGH if up
-    if curl -fsS -m 3 "$API/control/status" >/dev/null 2>&1; then
-      MSG="$MSG flash=ram_cache_logs_off"
+    # Storage configuration note (not a DNS-resolution test).
+    if [ -f "$D/agh.yaml" ] && grep -q 'file_enabled: false' "$D/agh.yaml"; then
+      MSG="$MSG querylog_file=off"
+    else
+      MSG="$MSG querylog_file=unknown"
     fi
     if [ -f "$D/boot.log" ]; then
       LAST=$(tail -n 1 "$D/boot.log" 2>/dev/null)
@@ -468,9 +672,18 @@ case "$1" in
     STREAM_DOMS="akamaiedge.net akamaihd.net cloudfront.net nflxvideo.net googlevideo.com ytimg.com amazonaws.com media-amazon.com hulu.com disney-plus.net t-cdn.net"
     STREAM_MARK="$D/streaming_domains.txt"
     if [ "$2" = "on" ]; then
+      # Record the pre-existing protection state only on the first enable.
+      # Repeated presses must not erase the domains already tracked by this mode.
+      if [ ! -f "$D/streaming" ]; then
+        ST_BEFORE=$(curl -fsS -m 3 "$API/control/status" 2>/dev/null || true)
+        if printf '%s' "$ST_BEFORE" | grep -q '"protection_enabled":true'; then
+          echo on > "$D/streaming_was_on"
+        else
+          echo off > "$D/streaming_was_on"
+        fi
+      fi
       touch "$D/streaming"
-      : > "$STREAM_MARK"
-      touch "$ALLOW"
+      touch "$STREAM_MARK" "$ALLOW"
       for d in $STREAM_DOMS; do
         if grep -qx "$d" "$ALLOW" 2>/dev/null; then
           continue
@@ -491,14 +704,21 @@ case "$1" in
       fi
       echo "Streaming mode on (30m pause + CDN allowlist)"
     else
+      RESUME_AFTER_STREAM=0
+      if [ "$(cat "$D/streaming_was_on" 2>/dev/null)" = "on" ]; then
+        RESUME_AFTER_STREAM=1
+      elif [ -f "$D/streaming" ] && [ ! -f "$D/streaming_was_on" ]; then
+        # Backward compatibility for Streaming sessions created by older releases.
+        RESUME_AFTER_STREAM=1
+      fi
       clear_streaming_allowlist
-      if running && mounted; then
+      if [ "$RESUME_AFTER_STREAM" = 1 ] && running && mounted; then
         curl -fsS -m 5 -X POST "$API/control/protection" \
           -H "Content-Type: application/json" \
           -d '{"enabled":true}' >/dev/null 2>&1 || true
       fi
-      rm -f "$D/pause_until" "$D/pause_mins"
-      echo "Streaming mode off (CDN allowlist removed, protection resumed)"
+      rm -f "$D/pause_until" "$D/pause_mins" "$D/streaming_was_on"
+      echo "Streaming mode off (CDN allowlist removed)"
     fi
     ;;
   upstream)
@@ -523,7 +743,10 @@ case "$1" in
         LABEL="Cloudflare"
         ;;
       custom)
-        if [ -z "$3" ]; then echo "Need URL"; exit 1; fi
+        if [ -z "$3" ] || ! valid_upstream "$3"; then
+          echo "Invalid upstream URL (use a supported URL such as https://host/dns-query)"
+          exit 1
+        fi
         echo custom > "$D/dns_profile"
         rm -f "$D/family"
         echo "$3" > "$D/upstream"
@@ -544,10 +767,14 @@ case "$1" in
     ST_JSON=""
     if running && mounted; then
       ST_JSON=$(curl -fsS -m 3 "$API/control/status" 2>/dev/null || true)
-      if printf '%s' "$ST_JSON" | grep -q '"protection_enabled":false'; then
+      if [ -z "$ST_JSON" ]; then
+        CUR_STATE="ERROR"
+      elif printf '%s' "$ST_JSON" | grep -q '"protection_enabled":false'; then
         CUR_STATE="PAUSED"
-      else
+      elif printf '%s' "$ST_JSON" | grep -q '"protection_enabled":true'; then
         CUR_STATE="ON"
+      else
+        CUR_STATE="ERROR"
       fi
     else
       CUR_STATE="OFF"
@@ -559,8 +786,18 @@ case "$1" in
     if [ -n "$ST_JSON" ]; then
       AGH_VER=$(printf '%s' "$ST_JSON" | sed -n 's/.*"version": *"v\{0,1\}\([0-9A-Za-z._-]*\)".*/\1/p' | head -n 1)
     fi
+    if [ -z "$AGH_VER" ] && [ -f "$BIN_CACHE" ]; then
+      CUR_SIG="$(file_sig "$APP/agh-$A")|$(file_sig "$D/agh-$A")"
+      if [ "$(sed -n '1p' "$BIN_CACHE" 2>/dev/null)" = "$CUR_SIG" ]; then
+        AGH_VER=$(sed -n '3p' "$BIN_CACHE" 2>/dev/null)
+      fi
+    fi
     if [ -z "$AGH_VER" ]; then
       AGH_VER=$("$BIN" --version 2>/dev/null | sed -n 's/.*version v\{0,1\}\([0-9][0-9A-Za-z._-]*\).*/\1/p' | head -n 1)
+      if [ -n "$AGH_VER" ]; then
+        PICK="app"; [ "$BIN" = "$D/agh-$A" ] && PICK="saved"
+        printf '%s\n%s\n%s\n' "$(file_sig "$APP/agh-$A")|$(file_sig "$D/agh-$A")" "$PICK" "$AGH_VER" > "$BIN_CACHE" 2>/dev/null || true
+      fi
     fi
     printf 'AGH_VER=%s\n' "$AGH_VER"
     if [ -x "$BOOT" ]; then printf 'BOOT=ON\n'; else printf 'BOOT=OFF\n'; fi

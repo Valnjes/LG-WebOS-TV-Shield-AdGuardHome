@@ -51,16 +51,16 @@
       margin-bottom: 1.0vw;
       overflow-x: auto;
     }
-    .controls > * + * { margin-left: .65vw; }
+    .controls > * + * { margin-left: .55vw; }
     button {
       font: inherit;
-      font-size: 1.1vw;
+      font-size: 1.05vw;
       font-weight: 600;
       color: #eef1f5;
       background: #252b34;
       border: .2vw solid #343c48;
       border-radius: .6vw;
-      padding: .72vw 1.1vw;
+      padding: .68vw .92vw;
       cursor: pointer;
       outline: 0;
       white-space: nowrap;
@@ -121,17 +121,52 @@
     }
     .section-toggle:focus {
       border-color: #fff;
-      box-shadow: 0 0 0 .15vw rgba(255,255,255,0.35);
     }
-    .section-toggle .chev { color: #9aa6b5; font-weight: 700; margin-left: 1vw; font-family: Arial, sans-serif; min-width: 1.2vw; text-align: center; }
+    .section-toggle .sec-right { display: inline-flex; align-items: center; flex-shrink: 0; }
+    .section-toggle .sec-hint { color: #9aa6b5; font-weight: 500; font-size: 1.05vw; margin-right: .8vw; }
+    .section-toggle .chev {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2vw;
+      height: 2vw;
+      border-radius: .45vw;
+      background: rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      transition: transform .16s ease, background .16s ease, color .16s ease;
+      -webkit-transition: -webkit-transform .16s ease, background .16s ease, color .16s ease;
+    }
+    .section-toggle .chev svg {
+      width: 1.15vw;
+      height: 1.15vw;
+      display: block;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .section-toggle:focus .chev {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+    }
     .section-toggle.open {
-      border-color: #61b472;
-      background: #243028;
+      background: #3e7d4e;
+      border-color: #3e7d4e;
+      color: #fff;
+    }
+    .section-toggle.open .sec-hint {
+      color: #d8f3dc;
+    }
+    .section-toggle.open .chev {
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      -webkit-transform: rotate(90deg);
+      transform: rotate(90deg);
     }
     .section-toggle.open:focus {
       border-color: #fff;
-      background: #2a3a30;
-      box-shadow: 0 0 0 .2vw rgba(97,180,114,0.45);
+      background: #3e7d4e;
     }
     .domain-list.collapsed { display: none !important; }
     .domain-list.expanded {
@@ -182,7 +217,7 @@
       justify-content: space-between;
       margin-bottom: .5vw;
     }
-    .modal-header h2 {
+    .modal-header h2, .modal-title {
       margin: 0;
       font-size: 1.8vw;
       color: #fff;
@@ -237,8 +272,8 @@
       color: #9aa6b5;
     }
     .domain-btn:focus .q-blocked { color: #f87171; }
-    .q-ok { color: #4ade80; }
-    .domain-meta { color: #eef1f5; }
+    .domain-btn:focus .q-ok { color: #4ade80; }
+    .domain-btn:focus .domain-meta { color: #eef1f5; }
     .egg-overlay {
       position: fixed;
       top: 0;
@@ -266,7 +301,7 @@
     <div class="brand">
       <img src="largeIcon.png" alt="" />
       <h1>TV Shield</h1>
-      <span id="versions" class="versions">v0.5.6</span>
+      <span id="versions" class="versions">v0.6.2</span>
     </div>
     <span id="state-badge" class="badge">Checking…</span>
   </header>
@@ -276,7 +311,7 @@
     <button id="btn-stream" type="button">Streaming: off</button>
     <button id="btn-upstream" type="button">DNS: Quad9</button>
     <button id="btn-boot" type="button">Boot: off</button>
-    <button id="btn-upd" type="button">Updates: off</button>
+    <button id="btn-upd" type="button">Auto-update: off</button>
     <button id="btn-health" type="button">Health</button>
     <button id="btn-allow-modal" type="button">Allowlisted Domains (0)</button>
   </div>
@@ -294,7 +329,7 @@
     <div class="card">
       <button type="button" class="section-toggle" id="sec-blocked" data-nav="section" data-section="blocked" aria-expanded="false">
         <span>Most blocked (last 24 hours)</span>
-        <span><small style="font-weight:500;color:#9aa6b5;margin-right:1vw;">OK to open · arrows to move</small><span class="chev">&gt;</span></span>
+        <span class="sec-right"><small class="sec-hint">OK to open · arrows to move</small><span class="chev" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M6 3.5L10.5 8L6 12.5" /></svg></span></span>
       </button>
       <div id="top-list" class="domain-list collapsed">
         <div class="empty">Waiting for stats…</div>
@@ -306,13 +341,12 @@
     <div class="card">
       <button type="button" class="section-toggle" id="sec-queries" data-nav="section" data-section="queries" aria-expanded="false">
         <span>Recent DNS queries</span>
-        <span><small style="font-weight:500;color:#9aa6b5;margin-right:1vw;">OK to open · arrows to move</small><span class="chev">&gt;</span></span>
+        <span class="sec-right"><small class="sec-hint">OK to open · arrows to move</small><span class="chev" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M6 3.5L10.5 8L6 12.5" /></svg></span></span>
       </button>
       <div id="query-list" class="domain-list collapsed">
         <div class="empty">Turn protection on to see queries.</div>
       </div>
     </div>
-  </div>
   </div>
 
   <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
@@ -346,7 +380,7 @@
       'use strict';
 
       var CTL = 'sh /media/developer/apps/usr/palm/applications/org.tvshield.webos/bin/ctl.sh ';
-      var state = { mode: 'OFF', boot: false, upd: false, family: false, appVer: '0.5.6', aghVer: '', rules: [], top: [] };
+      var state = { mode: 'OFF', boot: false, upd: false, family: false, appVer: '0.6.2', aghVer: '', rules: [], top: [] };
       var lastTopSig = '';
       var lastRulesSig = '';
             var busy = false;
@@ -395,8 +429,9 @@
         if (!btn || !list) return;
         btn.setAttribute('aria-expanded', open ? 'true' : 'false');
         btn.className = 'section-toggle' + (open ? ' open' : '');
-        var chev = btn.querySelector('.chev');
-        if (chev) chev.textContent = open ? 'v' : '>';
+        // Chevron rotates smoothly via CSS .open class
+        var hint = btn.querySelector('.sec-hint');
+        if (hint) hint.textContent = open ? 'OK to close · arrows to move' : 'OK to open · arrows to move';
         list.className = 'domain-list ' + (open ? 'expanded' : 'collapsed');
       }
       function toggleSection(name) {
@@ -472,9 +507,12 @@
       
       function setBusy(flag, text) {
         busy = flag;
-        btnProtect.disabled = flag;
-                btnBoot.disabled = flag;
+        btnProtect.disabled = flag || state.mode === 'ERROR';
+        if (btnStream) { btnStream.disabled = flag || state.mode === 'OFF'; }
+        if (btnUpstream) { btnUpstream.disabled = flag; }
+        btnBoot.disabled = flag;
         btnUpd.disabled = flag;
+        if (btnHealth) { btnHealth.disabled = flag; }
         btnAllowModal.disabled = flag;
         if (text) { setMsg(text, flag); }
       }
@@ -580,11 +618,16 @@
           }
           badgeCls = 'badge paused';
         }
+        if (state.mode === 'ERROR') {
+          badgeText = 'Status unavailable';
+          badgeCls = 'badge paused';
+        }
         badge.textContent = badgeText;
         badge.className = badgeCls;
 
-        btnProtect.textContent = state.mode === 'OFF' ? 'Protection: OFF' : 'Protection: ON';
-        btnProtect.className = state.mode === 'OFF' ? '' : 'on';
+        btnProtect.textContent = state.mode === 'ERROR' ? 'Protection: UNKNOWN' : (state.mode === 'OFF' ? 'Protection: OFF' : 'Protection: ON');
+        btnProtect.className = state.mode === 'OFF' || state.mode === 'ERROR' ? '' : 'on';
+        btnProtect.disabled = busy || state.mode === 'ERROR';
 
         if (btnStream) {
           btnStream.textContent = state.stream ? 'Streaming: ON' : 'Streaming: off';
@@ -603,16 +646,19 @@
           btnUpstream.textContent = 'DNS: ' + upLabel;
           btnUpstream.className = upCls;
         }
+        if (btnUpstream) { btnUpstream.disabled = busy; }
         if (btnHealth) { btnHealth.disabled = busy; }
 
-        
         // detail line is reserved for short toasts (health etc.); leave it alone on poll
 
         btnBoot.textContent = 'Boot: ' + (state.boot ? 'on' : 'off');
         btnBoot.className = state.boot ? 'on' : '';
-        btnUpd.textContent = 'Updates: ' + (state.upd ? 'on' : 'off');
+        btnBoot.disabled = busy;
+        btnUpd.textContent = 'Auto-update: ' + (state.upd ? 'on' : 'off');
         btnUpd.className = state.upd ? 'on' : '';
+        btnUpd.disabled = busy;
         btnAllowModal.textContent = 'Allowlisted Domains (' + state.rules.length + ')';
+        btnAllowModal.disabled = busy;
         if (versionsEl) {
           var vp = [];
           if (state.appVer) { vp.push('v' + state.appVer); }
@@ -828,21 +874,30 @@
           if (y) { try { y.focus(); } catch (e) {} }
         }, 50);
       }
-      function closeConfirm() {
+      function closeConfirm(keepDomain) {
+        var retDom = keepDomain ? '' : (confirmModal && confirmModal.dataset ? confirmModal.dataset.domain : '');
         if (confirmModal) {
           confirmModal.classList.add('hidden');
           confirmModal.dataset.domain = '';
         }
-        // return focus to domain list or toolbar
+        if (keepDomain) { return; }
+        // return focus to the domain that opened the dialog, or first domain/toolbar
         setTimeout(function () {
-          var d = document.querySelector('[data-nav="domain"]');
-          if (d) try { d.focus(); } catch (e) {}
+          var target = null;
+          if (retDom) {
+            var btns = document.querySelectorAll('[data-nav="domain"]');
+            for (var i = 0; i < btns.length; i++) {
+              if (btns[i].getAttribute('data-domain') === retDom) { target = btns[i]; break; }
+            }
+          }
+          if (!target) { target = document.querySelector('[data-nav="domain"]'); }
+          if (target) try { target.focus(); } catch (e) {}
           else if (btnProtect) try { btnProtect.focus(); } catch (e) {}
         }, 30);
       }
       if ($('confirm-yes')) $('confirm-yes').onclick = function () {
         var dom = confirmModal && confirmModal.dataset.domain;
-        closeConfirm();
+        closeConfirm(true);
         if (dom) runAction('allow ' + dom, 'Allowlisting ' + dom + '…', 'btn-protect');
       };
       if ($('confirm-no')) $('confirm-no').onclick = function () { closeConfirm(); };
@@ -903,9 +958,14 @@
               row.type = 'button';
               row.className = 'domain-btn';
               row.setAttribute('data-nav', 'query');
-              row.innerHTML = '<span class="domain-name">' + (name.length > 50 ? name.slice(0, 30) + '…' + name.slice(-16) : name) +
-                '</span><span class="domain-meta ' + (blocked ? 'q-blocked' : 'q-ok') + '">' +
-                meta + '</span>';
+              var nameEl = document.createElement('span');
+              nameEl.className = 'domain-name';
+              nameEl.textContent = (name.length > 50 ? name.slice(0, 30) + '…' + name.slice(-16) : name);
+              var metaEl = document.createElement('span');
+              metaEl.className = 'domain-meta ' + (blocked ? 'q-blocked' : 'q-ok');
+              metaEl.textContent = meta;
+              row.appendChild(nameEl);
+              row.appendChild(metaEl);
               box.appendChild(row);
               shown++;
             }
@@ -938,7 +998,7 @@
           else { btnAllowClose.focus(); }
           return;
         }
-        if (targetId && $(targetId)) {
+        if (targetId && $(targetId) && !$(targetId).disabled) {
           $(targetId).focus();
           return;
         }
@@ -951,17 +1011,24 @@
             }
           }
         }
+        var cur = document.activeElement;
+        if (!cur || cur === document.body || cur === document.documentElement || cur.disabled) {
+          var tb = getToolbarButtons();
+          if (tb.length) { tb[0].focus(); }
+        }
       }
 
       function load(focusId, focusAllowDomain) {
         if (loadInFlight) { return; }
         loadInFlight = true;
-        var activeEl = document.activeElement;
-        var prevId = activeEl && activeEl.id ? activeEl.id : '';
-        var prevDomain = focusAllowDomain || (activeEl && activeEl.getAttribute ? (activeEl.getAttribute('data-allow-domain') || activeEl.getAttribute('data-domain')) : '');
         run('status', function (raw) {
           loadInFlight = false;
           if (!raw) { return; }
+          // Capture the LIVE focused element right before DOM updates so slow
+          // startup/poll responses never snap focus back to an earlier button.
+          var liveEl = document.activeElement;
+          var prevId = liveEl && liveEl.id ? liveEl.id : '';
+          var prevDomain = focusAllowDomain || (liveEl && liveEl.getAttribute ? (liveEl.getAttribute('data-allow-domain') || liveEl.getAttribute('data-domain')) : '');
           var lines = raw.split('\n');
           var statsJson = '';
           for (var i = 0; i < lines.length; i++) {
@@ -1022,7 +1089,11 @@
             lastQueryAt = Date.now();
             refreshQueries();
           }
-          restoreFocus(focusId || prevId, prevDomain);
+          var nowEl = document.activeElement;
+          var focusLost = !nowEl || nowEl === document.body || nowEl === document.documentElement || nowEl.disabled || !document.body.contains(nowEl);
+          if (focusId || focusAllowDomain || focusLost) {
+            restoreFocus(focusId || prevId, prevDomain);
+          }
         });
       }
 
@@ -1225,6 +1296,14 @@
               e.stopPropagation();
             }
           }
+        } else if (k === 461 || k === 27) {
+          // Main screen only: ask platform to close (no modal open)
+          e.preventDefault();
+          e.stopPropagation();
+          try {
+            if (window.webOS && webOS.platformBack) webOS.platformBack();
+            else if (window.close) window.close();
+          } catch (err) {}
         }
       }, true);
 
@@ -1233,6 +1312,10 @@
       if ($('sec-queries')) $('sec-queries').onclick = function () { toggleSection('queries'); };
 
       btnProtect.onclick = function () {
+        if (state.mode === 'ERROR') {
+          setMsg('AdGuard Home status is unavailable. Check the health report before changing protection.', false);
+          return;
+        }
         runAction(state.mode === 'OFF' ? 'on' : 'off', state.mode === 'OFF' ? 'Starting AdGuard Home… this can take a minute.' : 'Stopping protection…', 'btn-protect');
       };
       if (btnStream) btnStream.onclick = function () {
@@ -1250,9 +1333,12 @@
         runAction('upstream ' + next, 'Switching DNS to ' + (labels[next] || next) + '…', 'btn-upstream');
       };
       if (btnHealth) btnHealth.onclick = function () {
-        setBusy(true, 'Running health check…', 'btn-health');
+        setBusy(true, 'Running health check…');
         run('health', function (out) {
           setBusy(false);
+          if (!allowModalOpen && !isConfirmOpen() && !eggOpen && btnHealth && !btnHealth.disabled) {
+            try { btnHealth.focus(); } catch (e) {}
+          }
           var line = (out || '').trim().replace(/\s+/g, ' ');
           if (line.length > 120) line = line.slice(0, 117) + '…';
           var ok = /HEALTH=OK/.test(out || '');
@@ -1263,7 +1349,7 @@
         runAction('boot ' + (state.boot ? 'off' : 'on'), 'Updating boot setting…', 'btn-boot');
       };
       btnUpd.onclick = function () {
-        runAction('updates ' + (state.upd ? 'off' : 'on'), 'Checking for AdGuard Home updates…', 'btn-upd');
+        runAction('updates ' + (state.upd ? 'off' : 'on'), state.upd ? 'Disabling automatic AdGuard Home updates…' : 'Enabling automatic AdGuard Home updates…', 'btn-upd');
       };
       btnAllowModal.onclick = openAllowModal;
       btnAllowClose.onclick = closeAllowModal;
@@ -1277,19 +1363,8 @@
         } else if (window.PalmSystem && typeof window.PalmSystem.activate === 'function') {
           window.PalmSystem.activate();
         }
-        load(allowModalOpen ? '' : 'btn-protect');
+        load();
         startPolling();
-        if (k === 461 || k === 27) {
-          // Main screen only: ask platform to close (no modal open)
-          e.preventDefault();
-          e.stopPropagation();
-          try {
-            if (window.webOS && webOS.platformBack) webOS.platformBack();
-            else if (window.close) window.close();
-          } catch (err) {}
-          return;
-        }
-
       });
 
       document.addEventListener('visibilitychange', function () {
@@ -1305,7 +1380,7 @@
       });
 
       btnProtect.focus();
-      load('btn-protect');
+      load();
       startPolling();
     })();
   </script>

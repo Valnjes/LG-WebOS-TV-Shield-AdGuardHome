@@ -6,4 +6,4 @@ pool: main
 description: |
   Unofficial DNS ad, tracker, and optional adult blocker for rooted LG webOS TVs, powered by AdGuard Home.
   Requires root access. Protects the TV it is installed on.
-version: "0.5.6"
+version: "0.6.2"
